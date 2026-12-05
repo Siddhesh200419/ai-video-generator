@@ -1,6 +1,8 @@
 "use client";
 import React from "react";
 import Authentication from "./Authentication";
+import HeroShowcase from "./HeroShowcase";
+import VoiceSamples from "./VoiceSamples";
 import { Card } from "@/components/ui/card";
 import Image from "next/image";
 import Link from "next/link";
@@ -33,16 +35,16 @@ const STYLES = [
 
 // Matches the voice catalogue served by /api/voices.
 const VOICES = [
-  { name: "Grizzled Detective", detail: "Low, gravelly noir" },
-  { name: "Meditation Guide", detail: "Airy & soothing" },
-  { name: "Hype Announcer", detail: "Booming arena energy" },
-  { name: "Regal Monarch", detail: "Poised & commanding" },
-  { name: "Late-Night DJ", detail: "Smooth & velvety" },
-  { name: "Cheeky Sidekick", detail: "Bright & playful" },
-  { name: "Epic Narrator", detail: "Powerful & dramatic" },
-  { name: "Mystical Seer", detail: "Wispy & ethereal" },
-  { name: "Action Hero", detail: "Grit & determination" },
-  { name: "Kind Storyteller", detail: "Warm & gentle" },
+  { id: "Kore", name: "Grizzled Detective", detail: "Low, gravelly noir" },
+  { id: "Puck", name: "Meditation Guide", detail: "Airy & soothing" },
+  { id: "Charon", name: "Hype Announcer", detail: "Booming arena energy" },
+  { id: "Fenrir", name: "Regal Monarch", detail: "Poised & commanding" },
+  { id: "Zephyr", name: "Late-Night DJ", detail: "Smooth & velvety" },
+  { id: "Aoede", name: "Cheeky Sidekick", detail: "Bright & playful" },
+  { id: "Orus", name: "Epic Narrator", detail: "Powerful & dramatic" },
+  { id: "Callirrhoe", name: "Mystical Seer", detail: "Wispy & ethereal" },
+  { id: "Iapetus", name: "Action Hero", detail: "Grit & determination" },
+  { id: "Laomedeia", name: "Kind Storyteller", detail: "Warm & gentle" },
 ];
 
 // A readable subset of the 15 caption treatments available in the create flow.
@@ -154,6 +156,10 @@ const FEATURES = [
 
 const FAQS = [
   {
+    q: "Which languages can I create videos in?",
+    a: "Create videos in English, Hindi, or Marathi. Choose your language when you set up your video, then review the script and select your narration voice before rendering.",
+  },
+  {
     q: "What exactly does ReelForge make?",
     a: "A finished, vertical 9:16 YouTube Short — script, AI voiceover, word-level captions, generated scenes, and a downloadable MP4 you can post right away.",
   },
@@ -179,104 +185,7 @@ function Hero() {
   return (
     <div>
       {/* ── HERO ── */}
-      <section className="relative px-6 py-20 overflow-hidden md:px-10 lg:p-24">
-        <div className="pointer-events-none blur-3xl rounded-full bg-primary/10 absolute top-24 -left-24 size-96" />
-        <div className="pointer-events-none blur-3xl rounded-full bg-primary/10 absolute top-12 right-24 size-96" />
-        <div className="grid mx-auto items-center gap-12 max-w-7xl lg:grid-cols-2">
-          <div className="relative z-10 max-w-2xl">
-            <div className="font-semibold rounded-full bg-accent/60 text-accent-foreground text-xs tracking-wide border border-accent inline-flex mb-6 px-3 py-1.5 items-center gap-2">
-              <Sparkles className="text-primary size-3.5" />
-              AI YouTube Shorts generator
-            </div>
-            <h1 className="font-bold text-foreground text-5xl tracking-tight max-w-2xl lg:text-6xl !mb-0">
-              Turn a topic into a finished YouTube Short.
-            </h1>
-            <p className="text-muted-foreground text-lg mt-6 max-w-xl !mt-6">
-              ReelForge writes the script, records the narration, syncs
-              word-by-word captions, generates a scene for every line, and
-              renders a vertical video you can download and post.
-            </p>
-            <div className="flex mt-8 flex-wrap items-center gap-4">
-              <Authentication>
-                <span className="font-semibold shadow-sm rounded-full bg-primary text-primary-foreground text-sm px-6 py-3 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors">
-                  Start creating
-                </span>
-              </Authentication>
-              <a
-                href="#examples"
-                className="font-semibold rounded-full bg-background text-foreground text-sm border border-border px-6 py-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none transition-colors"
-              >
-                See examples
-              </a>
-            </div>
-            <dl className="grid mt-10 gap-6 max-w-lg grid-cols-2 sm:grid-cols-4">
-              {[
-                { v: "7", l: "Visual styles" },
-                { v: "10", l: "AI voices" },
-                { v: "15", l: "Caption styles" },
-                { v: "9:16", l: "Ready to post" },
-              ].map((stat) => (
-                <div key={stat.l}>
-                  <dt className="font-bold text-2xl tracking-tight !mt-0">
-                    {stat.v}
-                  </dt>
-                  <dd className="text-muted-foreground text-xs mt-1 !mt-1">
-                    {stat.l}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          {/* Phone mockup showing a rendered Short */}
-          <div className="flex relative justify-center items-center min-h-[560px]">
-            <div
-              aria-hidden="true"
-              className="opacity-60 hidden absolute top-8 right-0 gap-2 lg:flex"
-            >
-              <span className="rounded-xs bg-primary/60 w-16 h-3" />
-              <span className="rounded-xs bg-primary/30 w-16 h-3" />
-              <span className="rounded-xs bg-primary/60 w-16 h-3" />
-              <span className="rounded-xs bg-primary/30 w-16 h-3" />
-            </div>
-            <div
-              aria-hidden="true"
-              className="opacity-60 hidden absolute bottom-8 left-0 gap-2 lg:flex"
-            >
-              <span className="rounded-xs bg-primary/30 w-16 h-3" />
-              <span className="rounded-xs bg-primary/60 w-16 h-3" />
-              <span className="rounded-xs bg-primary/30 w-16 h-3" />
-              <span className="rounded-xs bg-primary/60 w-16 h-3" />
-            </div>
-            <div className="shadow-2xl rounded-3xl bg-foreground border-8 border-foreground relative w-72 aspect-[9/16] overflow-hidden">
-              <Image
-                src="/cinematic.jpeg"
-                alt="A Short generated with the Cinematic style"
-                fill
-                sizes="288px"
-                priority
-                className="object-cover"
-              />
-              <div className="bg-gradient-to-t from-black/85 via-black/20 to-black/40 absolute inset-0" />
-              <div className="rounded-full bg-white/20 absolute inset-x-4 top-5 h-1">
-                <div className="rounded-full bg-white w-2/5 h-1" />
-              </div>
-              <div className="font-bold text-center text-white text-2xl leading-tight tracking-tight absolute inset-x-4 bottom-28">
-                <span>THE SIGNAL </span>
-                <span className="text-yellow-400">WE CAN&apos;T </span>
-                <span>EXPLAIN</span>
-              </div>
-              <div className="rounded-full bg-white/25 absolute inset-x-4 bottom-12 h-1">
-                <div className="rounded-full bg-white w-3/5 h-1" />
-              </div>
-              <div className="font-mono text-white/80 text-xs flex absolute inset-x-4 bottom-5 justify-between items-center">
-                <span>00:15 / 00:38</span>
-                <span>CINEMATIC</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroShowcase />
 
       {/* ── PIPELINE STRIP ── */}
       <section
@@ -343,11 +252,11 @@ function Hero() {
                 Seven worlds to tell it in.
               </h2>
             </div>
-            <p className="text-muted-foreground max-w-xl !mt-0">
+            {/* <p className="text-muted-foreground max-w-xl !mt-0">
               Every style runs through the same pipeline — only the look changes.
               Pick one and your whole Short keeps a consistent art direction from
               the first scene to the last.
-            </p>
+            </p> */}
           </div>
           <div className="grid mt-10 gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
             {STYLES.map((style) => (
@@ -393,31 +302,7 @@ function Hero() {
                 <AudioLines className="text-primary size-5" />
                 <h3 className="font-semibold text-lg !mb-0">10 narration voices</h3>
               </div>
-              <div className="rounded-xl border border-border divide-y divide-border overflow-hidden">
-                {VOICES.map((voice) => (
-                  <div
-                    key={voice.name}
-                    className="flex bg-card px-4 py-3 justify-between items-center gap-4"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-medium text-sm truncate !mt-0">
-                        {voice.name}
-                      </p>
-                      <p className="text-muted-foreground text-xs truncate !mt-0">
-                        {voice.detail}
-                      </p>
-                    </div>
-                    <div aria-hidden="true" className="flex items-center gap-1 shrink-0">
-                      <span className="rounded-full bg-primary w-1 h-2" />
-                      <span className="rounded-full bg-primary w-1 h-4" />
-                      <span className="rounded-full bg-primary w-1 h-6" />
-                      <span className="rounded-full bg-primary w-1 h-3" />
-                      <span className="rounded-full bg-primary w-1 h-5" />
-                      <span className="rounded-full bg-primary w-1 h-2" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <VoiceSamples voices={VOICES} />
             </div>
 
             {/* Captions */}
@@ -605,7 +490,7 @@ function Hero() {
           Your next Short starts with one sentence.
         </h2>
         <p className="text-primary-foreground/80 mx-auto mt-4 max-w-xl !mt-4">
-          Bring the idea. ReelForge writes, voices, captions, and renders it.
+          Bring the idea — in English, Hindi, or Marathi. ReelForge writes, voices, captions, and renders it.
         </p>
         <Authentication>
           <span className="font-semibold rounded-full bg-card text-card-foreground text-sm inline-flex mt-8 px-6 py-3 hover:bg-accent cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">

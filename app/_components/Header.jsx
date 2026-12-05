@@ -9,11 +9,12 @@ import UserMenu from "@/components/UserMenu";
 function Header() {
   const { user } = useAuthContext();
   return (
-    <header className="bg-background border-b border-b-border flex sticky z-50 top-0 px-6 md:px-10 py-4 justify-between items-center w-full">
-      <Link href="/" className="font-bold text-primary text-lg tracking-tight">
+    <header className="landing-header sticky z-50 top-0">
+      <div className="landing-nav-shell flex justify-between items-center">
+      <Link href="/" className="landing-wordmark font-bold text-foreground text-xl tracking-tight">
         ReelForge
       </Link>
-      <nav className="flex items-center gap-4 md:gap-8">
+      <nav className="flex items-center gap-3 xl:gap-6">
         <a
           href="#features"
           className="font-medium text-muted-foreground text-sm hover:text-foreground hidden lg:block"
@@ -74,6 +75,7 @@ function Header() {
           </div>
         )}
       </nav>
+      </div>
     </header>
   );
 }

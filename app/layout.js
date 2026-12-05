@@ -1,6 +1,5 @@
 
 import {
-  Outfit,
   Inter,
   Bricolage_Grotesque,
   JetBrains_Mono,
@@ -15,28 +14,15 @@ export const metadata = {
     "Turn one idea into a Short people actually finish. ReelForge writes, voices, styles, and renders ready-to-post YouTube Shorts in minutes.",
 };
 
-// Base UI font
-const outfit = Outfit({
-  subsets: ["latin"],
-});
-
-// Caption font options
-const inter = Inter({
-  subsets: ["latin"],
-});
-
-const bricolage = Bricolage_Grotesque({
-  subsets: ["latin"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-});
+// Shared UI typography; video caption fonts remain controlled by the editor.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <body className={outfit.className}>
+      <body className={`${inter.className} ${inter.variable} ${bricolage.variable} ${jetbrainsMono.variable}`}>
         <Provider>
           {children}
         </Provider>
