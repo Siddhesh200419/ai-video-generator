@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Film,
   Plus,
+  MoreVertical,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -300,18 +301,15 @@ function VideoList() {
     return (
       <div>
         <div className="mb-6">{filterTabs}</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Card
-              key={i}
-              className="shadow-none rounded-xl bg-card border overflow-hidden animate-pulse"
-            >
-              <div className="bg-muted h-80" />
-              <div className="p-5 space-y-3">
-                <div className="h-5 bg-muted rounded w-3/4" />
-                <div className="h-4 bg-muted rounded w-1/2" />
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="animate-pulse">
+              <div className="aspect-[2/3] rounded-xl bg-muted" />
+              <div className="space-y-3 pt-3">
+                <div className="h-4 w-3/4 rounded bg-muted" />
+                <div className="h-3 w-1/2 rounded bg-muted" />
               </div>
-            </Card>
+            </div>
           ))}
         </div>
       </div>
@@ -340,23 +338,23 @@ function VideoList() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
             {videoList?.map((video, index) => {
               const videoTitle = getVideoTitle(video);
               const isJustCompleted = justCompletedId === video.id;
               return (
                 <Card
                   key={video.id}
-                  className={`shadow-none rounded-xl bg-card border overflow-hidden group transition-colors duration-300 ${
-                    isJustCompleted ? "ring-2 ring-primary" : ""
+                  className={`group min-w-0 gap-0 overflow-visible rounded-none border-0 bg-transparent py-0 shadow-none ${
+                    isJustCompleted ? "ring-2 ring-primary ring-offset-4 ring-offset-background" : ""
                   }`}
                 >
                   {/* Thumbnail Area */}
                   <div
-                    className={`${getBgColor(index)} flex relative p-6 justify-center items-center h-80 overflow-hidden`}
+                    className={`${getBgColor(index)} relative aspect-[2/3] w-full overflow-hidden rounded-xl`}
                   >
                     {/* Language Badge */}
-                    <div className="absolute top-3 left-3 z-10 pointer-events-none">
+                    <div className="pointer-events-none absolute left-2 top-2 z-10">
                       {getLanguageBadge(video?.language)}
                     </div>
 
@@ -367,7 +365,7 @@ function VideoList() {
                           src={video.thumbnailUrl}
                           alt={videoTitle}
                           fill
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1536px) 25vw, 16vw"
                           // Thumbnails live on S3. Loading them straight from the
                           // bucket (unoptimized) avoids Next's image-optimizer
                           // proxy, which can time out on slow/large remote files.
@@ -384,22 +382,22 @@ function VideoList() {
                             );
                             if (fallback) fallback.style.display = "flex";
                           }}
-                          className="object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                         <div
                           data-thumb-fallback
-                          className="text-center rounded-lg bg-primary/20 text-primary flex-col justify-center items-center gap-4 w-40 h-full hidden"
+                          className="absolute inset-0 hidden flex-col items-center justify-center gap-4 bg-primary/20 px-4 text-center text-primary"
                         >
                           <Film className="size-12" />
-                          <span className="font-semibold text-lg">
+                          <span className="font-semibold text-base">
                             {videoTitle.split(" ").slice(0, 2).join(" ")}
                           </span>
                         </div>
                       </>
                     ) : (
-                      <div className="text-center rounded-lg bg-primary/20 text-primary flex flex-col justify-center items-center gap-4 w-40 h-full">
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-primary/20 px-4 text-center text-primary">
                         <Film className="size-12" />
-                        <span className="font-semibold text-lg">
+                        <span className="font-semibold text-base">
                           {videoTitle.split(" ").slice(0, 2).join(" ")}
                         </span>
                       </div>
@@ -407,14 +405,52 @@ function VideoList() {
 
                     {/* Overlay gradient */}
                     {video?.thumbnailUrl && (
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
                     )}
 
-                    {/* Delete control (top-right, revealed on hover) */}
-                    <div className="absolute top-3 right-3 z-10 transition-opacity opacity-0 group-hover:opacity-100">
+                    {/* Keep card actions visible on touch screens and reveal them on hover. */}
+                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-transparent opacity-100 transition-opacity md:bg-black/20 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                      {video.status === "completed" && (
+                        <Link
+                          href={`/play-video/${video.id}`}
+                          aria-label={`Play ${videoTitle}`}
+                          className="flex size-11 items-center justify-center rounded-full bg-black/65 text-white transition-transform hover:scale-105"
+                        >
+                          <Play className="ml-0.5 size-5 fill-current" />
+                        </Link>
+                      )}
+                      {video.status === "failed" && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="gap-1.5"
+                        >
+                          <RefreshCw className="size-3.5" />
+                          Retry
+                        </Button>
+                      )}
+                      {(video.status === "pending" ||
+                        video.status === "generating") && (
+                        <div className="w-3/4 rounded-lg bg-black/65 px-3 py-2 text-white">
+                          <div className="mb-2 flex items-center justify-between text-xs font-medium">
+                            <span>Rendering</span>
+                            <Loader2 className="size-3 animate-spin" />
+                          </div>
+                          <div className="h-1.5 overflow-hidden rounded-full bg-white/25">
+                            <div
+                              className="h-full rounded-full bg-primary transition-all duration-500"
+                              style={{ width: `${Math.max(4, video.progress ?? 0)}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Delete control (top-right, revealed on hover or focus) */}
+                    <div className="absolute right-2 top-2 z-20 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                       {confirmDeleteId === video.id ? (
-                        <div className="rounded-lg bg-card/95 shadow-sm flex p-1 items-center gap-1">
-                          <span className="px-2 text-xs font-medium whitespace-nowrap">
+                        <div className="flex items-center gap-1 rounded-lg bg-card/95 p-1 shadow-sm">
+                          <span className="whitespace-nowrap px-2 text-xs font-medium">
                             Delete?
                           </span>
                           <Button
@@ -429,7 +465,7 @@ function VideoList() {
                             ) : (
                               <Trash2 className="size-3" />
                             )}
-                            Yes
+                            <span className="sr-only">Confirm delete</span>
                           </Button>
                           <Button
                             variant="secondary"
@@ -437,92 +473,60 @@ function VideoList() {
                             className="h-7"
                             disabled={deletingId === video.id}
                             onClick={() => setConfirmDeleteId(null)}
+                            aria-label="Cancel delete"
                           >
-                            No
+                            <span className="sr-only">Cancel</span>
+                            ×
                           </Button>
                         </div>
                       ) : (
                         <Button
                           variant="secondary"
                           size="icon"
-                          className="size-9"
+                          className="size-8 rounded-full bg-black/60 text-white hover:bg-black/80 hover:text-white"
                           title="Delete video"
                           aria-label="Delete video"
                           onClick={() => setConfirmDeleteId(video.id)}
                         >
-                          <Trash2 className="size-4" />
+                          <MoreVertical className="size-4" />
                         </Button>
                       )}
                     </div>
 
-                    {/* Action Buttons */}
-                    <div className="shadow-sm rounded-lg bg-card/90 flex absolute inset-x-4 bottom-4 p-2 justify-center items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {video.status === "completed" && (
-                        <>
-                          <Link href={`/play-video/${video.id}`}>
-                            <Button variant="secondary" size="sm" className="gap-1">
-                              <Play className="size-3" />
-                              Play
-                            </Button>
-                          </Link>
-                          {video?.downloadUrl && (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              className="gap-1"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                window.open(video.downloadUrl, "_blank");
-                              }}
-                            >
-                              <Download className="size-3" />
-                              Download
-                            </Button>
-                          )}
-                        </>
-                      )}
-                      {video.status === "failed" && (
-                        <Button variant="secondary" size="sm" className="gap-1">
-                          <RefreshCw className="size-3" />
-                          Retry
-                        </Button>
-                      )}
-                      {(video.status === "pending" ||
-                        video.status === "generating") && (
-                        <div className="w-full px-2 py-1">
-                          <div className="font-medium text-xs flex mb-2 justify-between items-center">
-                            <span>Rendering</span>
-                            <Loader2 className="size-3 animate-spin" />
-                          </div>
-                          <div className="rounded-full bg-muted h-2 overflow-hidden">
-                            {/* Real pipeline progress instead of a fixed bar. */}
-                            <div
-                              className="rounded-full bg-primary transition-all duration-500 h-full"
-                              style={{ width: `${Math.max(4, video.progress ?? 0)}%` }}
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
                   </div>
 
                   {/* Video Info */}
-                  <Link href={video?.id ? `/play-video/${video.id}` : "#"}>
-                    <div className="flex p-5 flex-col gap-4">
-                      <div className="flex justify-between items-start gap-4">
-                        <h2 className="font-semibold !mb-0 !text-base line-clamp-1">
-                          {videoTitle}
-                        </h2>
+                  <div className="flex min-w-0 items-start gap-2.5 pt-3">
+                    <Link
+                      href={video?.id ? `/play-video/${video.id}` : "#"}
+                      aria-label={`View ${videoTitle}`}
+                      title={videoTitle}
+                      className="min-w-0 flex-1"
+                    >
+                      <h2 className="mb-0 truncate text-sm font-semibold leading-5 tracking-normal">
+                        {videoTitle}
+                      </h2>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <span>{formatDate(video?.createdAt)}</span>
+                        <span aria-hidden="true">·</span>
                         {getStatusBadge(video.status, isJustCompleted)}
                       </div>
-                      <div className="text-muted-foreground text-sm flex justify-between items-center">
-                        <span>{formatDate(video?.createdAt)}</span>
-                        <span className="font-mono">
-                          {video.status === "completed" ? "00:30" : "—"}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
+                    </Link>
+                    {video.status === "completed" && video?.downloadUrl && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0 rounded-full"
+                        title="Download video"
+                        aria-label={`Download ${videoTitle}`}
+                        onClick={() =>
+                          window.open(video.downloadUrl, "_blank", "noopener,noreferrer")
+                        }
+                      >
+                        <Download className="size-4" />
+                      </Button>
+                    )}
+                  </div>
                 </Card>
               );
             })}
