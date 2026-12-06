@@ -13,13 +13,13 @@ function AppHeader() {
   const { user } = useAuthContext();
   const { resetFormData } = useCreationContext();
   return (
-    <div className="p-3 flex justify-between items-center w-full border-b border-border/50">
+    <div className="flex w-full items-center justify-between border-b border-border px-4 py-3 sm:px-6">
       <div className="flex items-center gap-2">
         <SidebarTrigger className="cursor-pointer" />
       </div>
       <div className="flex items-center gap-3">
         <Link href="/script-step">
-          <Button size="sm" className="gap-2" onClick={() => resetFormData()}>
+          <Button size="sm" className="gap-2 rounded-xl px-3.5 shadow-none" onClick={() => resetFormData()}>
             <Plus className="size-4" />
             Create new video
           </Button>

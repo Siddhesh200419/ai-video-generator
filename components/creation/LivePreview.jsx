@@ -24,7 +24,7 @@ export default function LivePreview({ step = 1 }) {
 
   return (
     <aside className="flex sticky top-6 flex-col items-center gap-4 h-fit">
-      <div className="rounded-2xl bg-foreground border border-border flex relative justify-center items-center w-full max-w-[320px] aspect-[9/16] overflow-hidden shadow-lg">
+      <div className="studio-frame flex relative justify-center items-center w-full max-w-[320px] aspect-[9/16] overflow-hidden">
         {formData.videoStyle && selectedImage ? (
           <>
             <Image
@@ -36,9 +36,9 @@ export default function LivePreview({ step = 1 }) {
             <div className="bg-gradient-to-t from-black/80 via-black/20 to-black/40 absolute inset-0" />
           </>
         ) : (
-          <div className="bg-foreground flex absolute inset-0 flex-col justify-center items-center gap-6">
-            <Disc3 className="text-muted-foreground size-28 animate-spin-slow" />
-            <div className="text-center rounded-md bg-card/50 text-card-foreground text-sm px-4 py-2 max-w-[80%]">
+          <div className="flex absolute inset-0 flex-col justify-center items-center gap-6">
+            <Disc3 className="text-white/35 size-24 animate-spin-slow" />
+            <div className="text-center rounded-lg bg-white/10 text-white text-sm px-4 py-2 max-w-[80%]">
               {formData.title
                 ? formData.title
                 : formData.topic || "Your video preview"}
@@ -47,13 +47,13 @@ export default function LivePreview({ step = 1 }) {
         )}
 
         {/* LIVE badge */}
-        <span className="font-bold rounded-full bg-accent text-accent-foreground text-xs absolute top-4 right-4 px-3 py-1">
+        <span className="font-medium rounded-full border border-white/30 bg-black/40 text-white text-[10px] tracking-wide absolute top-4 right-4 px-2.5 py-1">
           LIVE
         </span>
 
         {/* Center / Body text */}
         <div className="text-center px-6 absolute inset-x-0 top-1/3">
-          <p className="text-card/90 font-medium text-sm line-clamp-3 drop-shadow-md">
+          <p className="text-white/90 font-medium text-sm line-clamp-3">
             {formData.script
               ? formData.script.substring(0, 80) + "..."
               : formData.topic

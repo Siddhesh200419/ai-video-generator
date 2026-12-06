@@ -77,11 +77,11 @@ export default function VoiceStep() {
   });
 
   return (
-    <div className="bg-background text-foreground flex flex-col min-h-screen">
+    <div className="bg-background text-foreground flex flex-col">
       <StepNav currentStep={2} />
 
-      <main className="grid px-6 md:px-10 py-8 flex-1 gap-8 lg:gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] max-w-7xl mx-auto w-full">
-        <section className="rounded-xl bg-card border border-border flex p-6 flex-col min-w-0 shadow-sm">
+      <main className="grid py-2 flex-1 gap-8 lg:gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] max-w-7xl w-full">
+        <section className="rounded-xl bg-card border border-border flex p-6 md:p-8 flex-col min-w-0 shadow-none">
           <div className="flex flex-col flex-1 gap-8">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
               <div>
@@ -98,11 +98,8 @@ export default function VoiceStep() {
                     key={filter}
                     type="button"
                     onClick={() => setActiveFilter(filter)}
-                    className={`font-medium rounded-md text-xs px-3 py-1.5 transition-all border ${
-                      activeFilter === filter
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-card text-foreground border-border hover:border-primary/40"
-                    }`}
+                    aria-pressed={activeFilter === filter}
+                    className="studio-chip"
                   >
                     {filter}
                   </button>
@@ -125,10 +122,10 @@ export default function VoiceStep() {
                       key={voice.id}
                       type="button"
                       onClick={() => updateFormData("voice", voice.id || voice.name)}
-                      className={`text-left rounded-xl border p-4 transition-all flex flex-col justify-between gap-4 ${
+                      className={`text-left rounded-xl border p-4 transition-colors flex flex-col justify-between gap-4 ${
                         isSelected
-                          ? "border-primary bg-primary/5 ring-1 ring-primary shadow-sm"
-                          : "border-border bg-card hover:border-border/80"
+                          ? "border-primary bg-accent"
+                          : "border-border bg-background/40 hover:bg-muted"
                       }`}
                     >
                       <div className="flex justify-between items-center w-full">

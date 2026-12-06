@@ -32,11 +32,11 @@ function DashboardProvider({ children }) {
     }
   };
   return (
-    <SidebarProvider>
+    <SidebarProvider className="studio-app bg-background text-foreground">
       <AppSidebar />
-      <div className="w-full">
+      <div className="flex min-h-svh w-full min-w-0 flex-col bg-background">
         <AppHeader />
-        <div className="p-10">{children}</div>
+        <div className="flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">{children}</div>
       </div>
     </SidebarProvider>
   );

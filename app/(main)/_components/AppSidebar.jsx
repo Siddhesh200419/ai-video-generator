@@ -53,20 +53,20 @@ function AppSidebar() {
   const path = usePathname();
   const { user } = useAuthContext();
   return (
-    <Sidebar className="border-r border-border/50 bg-sidebar/50 backdrop-blur-xl">
-      <SidebarHeader className="pb-6">
+    <Sidebar className="border-r border-sidebar-border bg-sidebar">
+      <SidebarHeader className="pb-2">
         <Link href="/" className="cursor-pointer">
           <div className="flex items-center w-full justify-start px-4 mt-6 mb-2 hover:opacity-80 transition-opacity">
-            <span className="font-bold text-primary text-xl tracking-tight">
+            <span className="landing-wordmark text-foreground text-xl font-medium">
               ReelForge
             </span>
           </div>
         </Link>
       </SidebarHeader>
-      <SidebarContent className="px-2">
+      <SidebarContent className="px-3">
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu className="space-y-1">
+            <SidebarMenu className="gap-1">
               {MenuItems.map((menu, index) => {
                 const isActive = menu.matchUrls?.includes(path) || path === menu.url;
                 return (
@@ -75,11 +75,11 @@ function AppSidebar() {
                       asChild
                       isActive={isActive}
                       className={`
-                        w-full justify-start h-10 px-3 rounded-lg transition-all duration-200 group
+                        w-full justify-start h-10 px-3 rounded-lg transition-colors group
                         ${
                           isActive
                             ? "bg-accent text-primary font-medium"
-                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
                         }
                       `}
                     >
@@ -105,9 +105,9 @@ function AppSidebar() {
         </SidebarGroup>
         <SidebarGroup />
       </SidebarContent>
-      <SidebarFooter className="p-4">
+      <SidebarFooter className="border-t border-sidebar-border p-3">
         <Link href="#" className="w-full">
-          <SidebarMenuButton className="font-medium rounded-lg text-muted-foreground text-sm flex px-3 py-2.5 items-center gap-3 hover:bg-accent hover:text-foreground w-full">
+          <SidebarMenuButton className="font-medium rounded-lg text-muted-foreground text-sm flex px-3 py-2.5 items-center gap-3 hover:bg-muted hover:text-foreground w-full">
             <CircleHelp className="size-5" />
             <span>Help</span>
           </SidebarMenuButton>

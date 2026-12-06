@@ -120,11 +120,11 @@ export default function CaptionsStep() {
   };
 
   return (
-    <div className="bg-background text-foreground flex flex-col min-h-screen">
+    <div className="bg-background text-foreground flex flex-col">
       <StepNav currentStep={4} />
 
-      <main className="grid px-6 md:px-10 py-8 flex-1 gap-8 lg:gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] max-w-7xl mx-auto w-full">
-        <section className="rounded-xl bg-card border border-border flex p-6 flex-col min-w-0 shadow-sm">
+      <main className="grid py-2 flex-1 gap-8 lg:gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] max-w-7xl w-full">
+        <section className="rounded-xl bg-card border border-border flex p-6 md:p-8 flex-col min-w-0 shadow-none">
           <div className="flex flex-col flex-1 gap-8">
             <div>
               <h1 className="font-semibold text-2xl tracking-tight !mb-0">
@@ -144,10 +144,10 @@ export default function CaptionsStep() {
                     key={item.name}
                     type="button"
                     onClick={() => handleSelectStyle(item)}
-                    className={`text-left p-3 rounded-xl border transition-all ${
+                    className={`text-left p-3 rounded-xl border transition-colors ${
                       isSelected
-                        ? "border-primary bg-primary/5 ring-1 ring-primary shadow-sm"
-                        : "border-border bg-card hover:border-border/80"
+                        ? "border-primary bg-accent"
+                        : "border-border bg-background/40 hover:bg-muted"
                     }`}
                   >
                     <div className="font-bold rounded-md bg-zinc-900 text-white text-xs flex justify-center items-center aspect-video p-2">
@@ -174,7 +174,7 @@ export default function CaptionsStep() {
                       font: e.target.value,
                     })
                   }
-                  className="rounded-md bg-card text-foreground text-sm border border-input px-3 h-10"
+                  className="rounded-xl bg-background/50 text-foreground text-sm border border-input px-3 h-10"
                 >
                   <option value="Bricolage Grotesque">Bricolage Grotesque</option>
                   <option value="Inter">Inter</option>

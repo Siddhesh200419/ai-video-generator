@@ -525,7 +525,6 @@ function Hero() {
             <div className="text-muted-foreground text-sm flex mt-4 gap-4">
               <a href="#" className="hover:text-foreground">YouTube</a>
               <a href="#" className="hover:text-foreground">Instagram</a>
-              <a href="#" className="hover:text-foreground">TikTok</a>
             </div>
           </div>
         </div>

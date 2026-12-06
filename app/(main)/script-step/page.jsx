@@ -140,11 +140,11 @@ export default function ScriptStep() {
   };
 
   return (
-    <div className="bg-background text-foreground flex flex-col min-h-screen">
+    <div className="bg-background text-foreground flex flex-col">
       <StepNav currentStep={1} />
 
-      <main className="grid px-6 md:px-10 py-8 flex-1 gap-8 lg:gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] max-w-7xl mx-auto w-full">
-        <section className="rounded-xl bg-card border border-border flex p-6 flex-col min-w-0 shadow-sm">
+      <main className="grid py-2 flex-1 gap-8 lg:gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] max-w-7xl w-full">
+        <section className="rounded-xl bg-card border border-border flex p-6 md:p-8 flex-col min-w-0 shadow-none">
           <div className="flex flex-col flex-1 gap-6">
             {/* Video Title */}
             <div className="flex flex-col gap-2">
@@ -158,7 +158,7 @@ export default function ScriptStep() {
                 }
                 onChange={handleTitleChange}
                 placeholder="e.g. Why Songs Get Stuck in Your Head"
-                className="rounded-lg bg-card text-foreground text-base border border-input outline-none px-4 py-2.5 focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-xl bg-background/50 text-foreground text-base border border-input outline-none px-4 py-2.5 focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span className="text-muted-foreground text-xs">
                 This title will identify your video in your library and player.
@@ -174,7 +174,7 @@ export default function ScriptStep() {
                 value={formData.topic || ""}
                 onChange={handleTopicChange}
                 placeholder="e.g. Why do some songs get stuck in your head?"
-                className="resize-none rounded-lg bg-card text-foreground text-base border border-input outline-none p-4 min-h-24 focus-visible:ring-2 focus-visible:ring-ring"
+                className="resize-none rounded-xl bg-background/50 text-foreground text-base border border-input outline-none p-4 min-h-28 focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span className="text-muted-foreground text-sm">
                 Be specific or stay broad — we’ll find the angle.
@@ -190,10 +190,8 @@ export default function ScriptStep() {
                     key={genre}
                     type="button"
                     onClick={() => updateFormData("theme", genre)}
-                    className={`font-medium rounded-md text-xs px-3.5 py-2 transition-all border ${formData.theme === genre
-                        ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                        : "bg-card text-foreground border-border hover:border-primary/50"
-                      }`}
+                    aria-pressed={formData.theme === genre}
+                    className="studio-chip"
                   >
                     {genre}
                   </button>
@@ -218,11 +216,8 @@ export default function ScriptStep() {
                       updateFormData("selectedScriptIndex", null);
                     }}
                     title={lang.hint}
-                    className={`font-medium rounded-md text-xs px-3.5 py-2 transition-all border flex items-center gap-1.5 ${
-                      selectedLanguage === lang.id
-                        ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                        : "bg-card text-foreground border-border hover:border-primary/50"
-                    }`}
+                    aria-pressed={selectedLanguage === lang.id}
+                    className="studio-chip inline-flex items-center gap-1.5"
                   >
                     <span>{lang.flag}</span>
                     {lang.label}
@@ -276,9 +271,9 @@ export default function ScriptStep() {
                   return (
                     <article
                       key={index}
-                      className={`p-4 rounded-xl border transition-all ${isSelected
-                          ? "border-primary bg-primary/5 ring-1 ring-primary"
-                          : "border-border bg-card hover:border-border/80"
+                      className={`p-4 rounded-xl border transition-colors ${isSelected
+                          ? "border-primary bg-accent"
+                          : "border-border bg-background/40 hover:bg-muted"
                         }`}
                     >
                       <div className="flex mb-3 justify-between items-center">

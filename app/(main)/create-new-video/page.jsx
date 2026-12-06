@@ -149,7 +149,7 @@ function CreateNewVideo() {
           {/* Step Content */}
           <div className="flex flex-col flex-1 gap-6">
             {/* Step 1: Content Strategy */}
-            <div className="bg-card rounded-xl border border-border/50 p-6 shadow-sm transition-all hover:border-primary/20">
+            <div className="bg-background/40 rounded-xl border border-border p-6">
               <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 !mb-4">
                 <span className="bg-primary/10 text-primary w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">
                   1
@@ -162,7 +162,7 @@ function CreateNewVideo() {
             </div>
 
             {/* Step 2: Visual Style */}
-            <div className="bg-card rounded-xl border border-border/50 p-6 shadow-sm transition-all hover:border-primary/20">
+            <div className="bg-background/40 rounded-xl border border-border p-6">
               <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 !mb-4">
                 <span className="bg-primary/10 text-primary w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">
                   2
@@ -175,7 +175,7 @@ function CreateNewVideo() {
             </div>
 
             {/* Step 3: Audio & Captions */}
-            <div className="bg-card rounded-xl border border-border/50 p-6 shadow-sm transition-all hover:border-primary/20">
+            <div className="bg-background/40 rounded-xl border border-border p-6">
               <h3 className="text-xl font-semibold mb-4 flex items-center gap-2 !mb-4">
                 <span className="bg-primary/10 text-primary w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">
                   3
@@ -194,7 +194,7 @@ function CreateNewVideo() {
           <div className="mt-8 flex justify-end">
             <Button
               size="lg"
-              className="w-full md:w-auto px-10 py-6 text-lg shadow-xl shadow-primary/20 hover:shadow-primary/40 transition-all gap-2"
+              className="w-full md:w-auto px-8 h-12 text-base shadow-none gap-2"
               disabled={loading}
               onClick={GenerateVideo}
             >

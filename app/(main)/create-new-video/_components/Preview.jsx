@@ -10,7 +10,7 @@ function Preview({ formData }) {
 
   return (
     <div className="relative flex flex-col items-center gap-4">
-      <div className="rounded-2xl bg-foreground border border-border flex relative justify-center items-center w-full max-w-[320px] aspect-[9/16] overflow-hidden">
+      <div className="studio-frame flex relative justify-center items-center w-full max-w-[320px] aspect-[9/16] overflow-hidden">
         {selectVideoStyle?.image ? (
           <>
             <Image
@@ -22,9 +22,9 @@ function Preview({ formData }) {
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
           </>
         ) : (
-          <div className="bg-foreground flex absolute inset-0 flex-col justify-center items-center gap-6">
-            <Disc3 className="text-muted-foreground size-28" />
-            <div className="text-center rounded-md bg-card/50 text-card-foreground text-sm px-4 py-2">
+          <div className="flex absolute inset-0 flex-col justify-center items-center gap-6">
+            <Disc3 className="text-white/35 size-24" />
+            <div className="text-center rounded-lg bg-white/10 text-white text-sm px-4 py-2">
               {formData?.title || "Your video preview"}
               <br />
               {formData?.topic ? `Topic: ${formData.topic.substring(0, 30)}...` : "Select options to preview"}
@@ -34,7 +34,7 @@ function Preview({ formData }) {
 
         {/* LIVE badge */}
         {selectVideoStyle && (
-          <span className="font-bold rounded-full bg-accent text-accent-foreground text-xs absolute top-4 right-4 px-3 py-1">
+          <span className="font-medium rounded-full border border-white/30 bg-black/40 text-white text-[10px] tracking-wide absolute top-4 right-4 px-2.5 py-1">
             LIVE
           </span>
         )}

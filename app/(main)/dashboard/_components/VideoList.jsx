@@ -262,30 +262,15 @@ function VideoList() {
 
   const getLanguageBadge = (language) => {
     const lang = (language || "english").toLowerCase();
-    switch (lang) {
-      case "marathi":
-        return (
-          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-background/90 text-orange-600 dark:text-orange-400 border border-orange-500/40 shadow-xs backdrop-blur-md">
-            <span className="text-sm leading-none">🇮🇳</span>
-            <span>Marathi</span>
-          </span>
-        );
-      case "hindi":
-        return (
-          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-background/90 text-amber-600 dark:text-amber-400 border border-amber-500/40 shadow-xs backdrop-blur-md">
-            <span className="text-sm leading-none">🇮🇳</span>
-            <span>Hindi</span>
-          </span>
-        );
-      case "english":
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold bg-background/90 text-blue-600 dark:text-blue-400 border border-blue-500/40 shadow-xs backdrop-blur-md">
-            <span className="text-sm leading-none">🇬🇧</span>
-            <span>English</span>
-          </span>
-        );
-    }
+    const label =
+      lang === "marathi" ? "Marathi" : lang === "hindi" ? "Hindi" : "English";
+    const flag = lang === "english" ? "🇬🇧" : "🇮🇳";
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#191d1b]/75 px-2.5 py-1 text-[11px] font-medium text-[#f2efe5]">
+        <span className="text-sm leading-none">{flag}</span>
+        <span>{label}</span>
+      </span>
+    );
   };
 
   const getBgColor = (index) => {
@@ -302,11 +287,11 @@ function VideoList() {
 
   const filterTabs = (
     <Tabs defaultValue="all" value={filter} onValueChange={setFilter}>
-      <TabsList className="rounded-lg bg-muted p-1 h-11">
-        <TabsTrigger value="all" className="rounded-md px-5">All</TabsTrigger>
-        <TabsTrigger value="ready" className="rounded-md px-5">Ready</TabsTrigger>
-        <TabsTrigger value="rendering" className="rounded-md px-5">Rendering</TabsTrigger>
-        <TabsTrigger value="failed" className="rounded-md px-5">Failed</TabsTrigger>
+      <TabsList>
+        <TabsTrigger value="all">All</TabsTrigger>
+        <TabsTrigger value="ready">Ready</TabsTrigger>
+        <TabsTrigger value="rendering">Rendering</TabsTrigger>
+        <TabsTrigger value="failed">Failed</TabsTrigger>
       </TabsList>
     </Tabs>
   );
@@ -319,7 +304,7 @@ function VideoList() {
           {Array.from({ length: 6 }).map((_, i) => (
             <Card
               key={i}
-              className="shadow-sm rounded-xl bg-card border overflow-hidden animate-pulse"
+              className="shadow-none rounded-xl bg-card border overflow-hidden animate-pulse"
             >
               <div className="bg-muted h-80" />
               <div className="p-5 space-y-3">
@@ -339,7 +324,7 @@ function VideoList() {
       <div className="mb-6">{filterTabs}</div>
 
       {videoList?.length === 0 ? (
-        <div className="flex flex-col items-center justify-center mt-20 gap-5 p-10 border border-dashed border-border rounded-xl bg-card/50">
+        <div className="flex flex-col items-center justify-center mt-16 gap-5 p-12 border border-border rounded-xl bg-card">
           <Film className="size-16 text-muted-foreground opacity-50" />
           <h2 className="text-muted-foreground text-lg font-medium !mb-0">
             {filter === "all"
@@ -347,7 +332,7 @@ function VideoList() {
               : `No ${filter} videos found.`}
           </h2>
           <Link href="/script-step">
-            <Button size="lg" className="shadow-md gap-2" onClick={() => resetFormData()}>
+            <Button size="lg" className="gap-2 shadow-none" onClick={() => resetFormData()}>
               <Plus className="size-4" />
               Create New Video
             </Button>
@@ -362,8 +347,8 @@ function VideoList() {
               return (
                 <Card
                   key={video.id}
-                  className={`shadow-sm rounded-xl bg-card border overflow-hidden group transition-all duration-500 ${
-                    isJustCompleted ? "ring-2 ring-primary shadow-xl scale-[1.01]" : ""
+                  className={`shadow-none rounded-xl bg-card border overflow-hidden group transition-colors duration-300 ${
+                    isJustCompleted ? "ring-2 ring-primary" : ""
                   }`}
                 >
                   {/* Thumbnail Area */}
@@ -512,7 +497,7 @@ function VideoList() {
                           <div className="rounded-full bg-muted h-2 overflow-hidden">
                             {/* Real pipeline progress instead of a fixed bar. */}
                             <div
-                              className="rounded-full bg-accent-foreground transition-all duration-500 h-full"
+                              className="rounded-full bg-primary transition-all duration-500 h-full"
                               style={{ width: `${Math.max(4, video.progress ?? 0)}%` }}
                             />
                           </div>

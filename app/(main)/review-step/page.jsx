@@ -102,11 +102,11 @@ export default function ReviewStep() {
   };
 
   return (
-    <div className="bg-background text-foreground flex flex-col min-h-screen">
+    <div className="bg-background text-foreground flex flex-col">
       <StepNav currentStep={5} />
 
-      <main className="grid px-6 md:px-10 py-8 flex-1 gap-8 lg:gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] max-w-7xl mx-auto w-full">
-        <section className="rounded-xl bg-card border border-border flex p-6 flex-col min-w-0 shadow-sm">
+      <main className="grid py-2 flex-1 gap-8 lg:gap-10 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] max-w-7xl w-full">
+        <section className="rounded-xl bg-card border border-border flex p-6 md:p-8 flex-col min-w-0 shadow-none">
           <div className="flex flex-col flex-1">
             <div className="mb-6">
               <h1 className="font-semibold text-2xl tracking-tight !mb-0">
