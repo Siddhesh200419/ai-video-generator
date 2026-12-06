@@ -10,85 +10,81 @@
 }
 
 :root {
-  /* Crisp Light Mode */
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.129 0.042 264.695);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* Light palette — same values as .landing-page */
+  --background: #f8f6f0;
+  --foreground: #282b26;
+  --card: #fffdf8;
+  --card-foreground: #282b26;
+  --popover: #fffdf8;
+  --popover-foreground: #282b26;
+  --primary: #a44430;
+  --primary-foreground: #fffaf5;
+  --secondary: #eeece4;
+  --secondary-foreground: #282b26;
+  --muted: #eeece4;
+  --muted-foreground: #696b62;
+  --accent: #eee2d5;
+  --accent-foreground: #793524;
   --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.129 0.042 264.695);
-  
-  /* Charts */
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  
+  --destructive-foreground: #fffaf5;
+  --border: #deded3;
+  --input: #deded3;
+  --ring: #a44430;
+
+  --chart-1: #a44430;
+  --chart-2: #8a6a4a;
+  --chart-3: #5c6b58;
+  --chart-4: #c4a574;
+  --chart-5: #d4b5a0;
+
   --radius: 0.625rem;
-  
-  /* Sidebar - Light */
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.129 0.042 264.695);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.129 0.042 264.695);
+
+  --sidebar: #f8f6f0;
+  --sidebar-foreground: #282b26;
+  --sidebar-primary: #a44430;
+  --sidebar-primary-foreground: #fffaf5;
+  --sidebar-accent: #eee2d5;
+  --sidebar-accent-foreground: #793524;
+  --sidebar-border: #deded3;
+  --sidebar-ring: #a44430;
 }
 
 .dark {
-  /* Deep Modern Dark Mode */
-  --background: oklch(0.10 0.02 260); 
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.12 0.02 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.12 0.02 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.10 0.02 260);
-  --secondary: oklch(0.18 0.02 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.18 0.02 260);
-  --muted-foreground: oklch(0.70 0.01 260);
-  --accent: oklch(0.18 0.02 260);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Dark palette — same values as .dark .landing-page */
+  --background: #191d1b;
+  --foreground: #f2efe5;
+  --card: #222723;
+  --card-foreground: #f2efe5;
+  --popover: #222723;
+  --popover-foreground: #f2efe5;
+  --primary: #eea088;
+  --primary-foreground: #291b16;
+  --secondary: #2a312c;
+  --secondary-foreground: #f2efe5;
+  --muted: #242b26;
+  --muted-foreground: #adb3a9;
+  --accent: #38332b;
+  --accent-foreground: #f3b5a0;
   --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.20 0.02 260);
-  --input: oklch(0.20 0.02 260);
-  --ring: oklch(0.80 0.02 260);
-  
-  /* Charts */
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  
-  /* Sidebar - Dark */
-  --sidebar: oklch(0.10 0.02 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.18 0.02 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.20 0.02 260);
-  --sidebar-ring: oklch(0.80 0.02 260);
+  --destructive-foreground: #f2efe5;
+  --border: #363e36;
+  --input: #363e36;
+  --ring: #eea088;
+
+  --chart-1: #eea088;
+  --chart-2: #c4b49a;
+  --chart-3: #8ea38a;
+  --chart-4: #e2c9a0;
+  --chart-5: #f3b5a0;
+
+  --sidebar: #191d1b;
+  --sidebar-foreground: #f2efe5;
+  --sidebar-primary: #eea088;
+  --sidebar-primary-foreground: #291b16;
+  --sidebar-accent: #38332b;
+  --sidebar-accent-foreground: #f3b5a0;
+  --sidebar-border: #363e36;
+  --sidebar-ring: #eea088;
 }
 
 @theme inline {
@@ -316,4 +312,69 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .studio-hero * { transition: none !important; }
+}
+
+/* Internal app shell. Tokens above match the landing palette.
+   These rules are scoped so .landing-page is left untouched. */
+.studio-app {
+  background: var(--background);
+  color: var(--foreground);
+}
+.studio-app :where(ul) {
+  margin: 0;
+  list-style: none;
+}
+.studio-app :where(h1, h2, h3) {
+  font-family: var(--font-display), var(--font-inter), sans-serif;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+.studio-app button[class*="bg-primary"],
+.studio-app button[class*="border-border"] {
+  border-radius: 12px;
+}
+.studio-app button[class*="bg-primary"] {
+  font-weight: 600;
+  box-shadow: none;
+}
+.studio-app button[class*="bg-primary"]:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.studio-app button[class*="bg-primary"]:disabled {
+  transform: none;
+}
+.studio-chip {
+  border: 1px solid transparent;
+  padding: 8px 14px;
+  border-radius: 30px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--muted-foreground);
+  background: transparent;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.studio-chip:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.studio-chip[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--foreground);
+  border-color: var(--border);
+  box-shadow: 0 2px 5px #00000008;
+}
+.studio-app :where(input[type="text"], input[type="search"], input[type="email"], input[type="url"], textarea, select) {
+  border-radius: 12px;
+}
+.studio-frame {
+  background: #262c26;
+  color: #fff;
+  border: 1px solid #ffffff26;
+  border-radius: 20px;
+  box-shadow: 0 22px 40px -28px #000a;
+}
+.studio-aside {
+  background: #191d1b;
+  color: #f2efe5;
 }

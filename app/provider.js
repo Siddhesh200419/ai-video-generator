@@ -57,6 +57,13 @@ function Provider({ children }) {
               position="top-center"
               toastOptions={{
                 duration: 4000,
+                style: {
+                  background: "var(--card)",
+                  color: "var(--foreground)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "12px",
+                  boxShadow: "none",
+                },
               }}
             />
           </NextThemesProvider>
