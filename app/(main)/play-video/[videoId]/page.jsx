@@ -3,8 +3,8 @@ import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import VideoInfo from "../_components/VideoInfo";
 
-const RemotionPlayer = dynamic(
-  () => import("../_components/RemotionPlayer"),
+const ReelPlayer = dynamic(
+  () => import("../_components/ReelPlayer"),
   {
     ssr: false,
     loading: () => (
@@ -231,7 +231,7 @@ function PlayVideoPage() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
       <div className="flex justify-center items-start">
-        <RemotionPlayer videoData={enrichedVideoData} />
+        <ReelPlayer videoData={enrichedVideoData} />
       </div>
       <div>
         <VideoInfo

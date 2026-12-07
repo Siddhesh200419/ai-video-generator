@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import {
   AbsoluteFill,
   Sequence,
@@ -10,18 +10,11 @@ import {
   Audio,
 } from "remotion";
 
-function RemotionComposition({ videoData, setDurationInFrame }) {
+function RemotionComposition({ videoData }) {
   const captions = videoData?.captionJson;
   const { fps } = useVideoConfig();
   const frame = useCurrentFrame();
   const imageList = videoData?.images;
-
-  useEffect(() => {
-    if (captions && captions.length > 0 && fps && typeof setDurationInFrame === "function") {
-      const totalDuration = captions[captions.length - 1]?.end * fps;
-      setDurationInFrame(totalDuration);
-    }
-  }, [captions, fps, setDurationInFrame]);
 
   if (!Array.isArray(imageList) || imageList.length === 0) {
     return <div>Loading...</div>;
@@ -51,6 +44,15 @@ function RemotionComposition({ videoData, setDurationInFrame }) {
 
   // Increase overlap to ensure no black frames appear
   const overlap = Math.ceil(framePerImage * 0.5); // 50% overlap for smoother transitions
+
+  // Premount each upcoming scene ~2s before it appears so Remotion starts
+  // fetching/decoding its image early. Without this the <Img> delayRender
+  // blocks the first visible frame on a cold cache, which shows up as a pop-in
+  // or blank frame between scenes.
+  const premountFor = Math.min(
+    Math.ceil(fps * 2),
+    Math.max(1, Math.ceil(framePerImage)),
+  );
 
   const getCurrentCaption = () => {
     const currentTime = frame / fps;
@@ -113,6 +115,7 @@ function RemotionComposition({ videoData, setDurationInFrame }) {
               key={index}
               from={adjustedStartTime}
               durationInFrames={duration}
+              premountFor={index > 0 ? premountFor : 0}
             >
               <AbsoluteFill>
                 <Img

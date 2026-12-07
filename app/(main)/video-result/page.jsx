@@ -16,8 +16,8 @@ import { Input } from "@/components/ui/input";
 import dynamic from "next/dynamic";
 import toast from "react-hot-toast";
 
-const RemotionPlayer = dynamic(
-  () => import("../play-video/_components/RemotionPlayer"),
+const ReelPlayer = dynamic(
+  () => import("../play-video/_components/ReelPlayer"),
   {
     ssr: false,
     loading: () => (
@@ -120,7 +120,7 @@ function VideoResultContent() {
         {/* Left Side: Remotion Video Player */}
         <section className="flex flex-col items-center justify-center">
           {videoData ? (
-            <RemotionPlayer videoData={videoData} />
+            <ReelPlayer videoData={videoData} />
           ) : loading ? (
             <div className="flex flex-col items-center justify-center h-96">
               <Loader2 className="size-8 animate-spin text-primary" />
