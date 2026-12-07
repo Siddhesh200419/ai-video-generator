@@ -20,6 +20,7 @@ import React, { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
 import { triggerConfetti } from "@/lib/confetti";
 import { useCreationContext } from "@/_context/CreationContext";
+import { authedFetch } from "@/lib/authedFetch";
 
 // One page of videos per request — keeps the initial dashboard payload small.
 const PAGE_SIZE = 12;
@@ -116,12 +117,11 @@ function VideoList() {
 
     try {
       const params = new URLSearchParams({
-        uid: user.id,
         status: filter,
         limit: String(PAGE_SIZE),
         offset: String(offset),
       });
-      const resp = await fetch(`/api/videos?${params}`);
+      const resp = await authedFetch(`/api/videos?${params}`);
       const data = await resp.json();
       const page = data?.videos ?? [];
 
@@ -149,7 +149,7 @@ function VideoList() {
       if (document.hidden) return;
 
       try {
-        const resp = await fetch(`/api/video/${videoId}`);
+        const resp = await authedFetch(`/api/video/${videoId}`);
         if (!resp.ok) return;
         const video = await resp.json();
 
@@ -205,7 +205,7 @@ function VideoList() {
     if (!user?.id) return;
     setDeletingId(videoId);
     try {
-      const resp = await fetch(`/api/video/${videoId}?uid=${user.id}`, {
+      const resp = await authedFetch(`/api/video/${videoId}`, {
         method: "DELETE",
       });
       if (!resp.ok) {

@@ -3,11 +3,23 @@ import { videoData } from "@/configs/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { deleteFiles } from "@/lib/storage";
+import { requireUser, authErrorResponse } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 
 // GET /api/video/[id]
-// Returns a single video record by its UUID.
+// Returns a single video record by its UUID, scoped to the authenticated owner.
 // Polled by VideoList and play-video page to track status.
 export async function GET(req, { params }) {
+  let user;
+  try {
+    user = await requireUser(req);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+
+  const limited = await rateLimit(user.id, "read");
+  if (limited) return limited;
+
   try {
     const { id } = await params;
 
@@ -21,7 +33,8 @@ export async function GET(req, { params }) {
       .where(eq(videoData.id, id))
       .limit(1);
 
-    if (!video) {
+    // Hide other users' records behind a 404 so ids cannot be probed.
+    if (!video || video.uid !== user.id) {
       return NextResponse.json({ error: "Video not found" }, { status: 404 });
     }
 
@@ -35,21 +48,26 @@ export async function GET(req, { params }) {
   }
 }
 
-// DELETE /api/video/[id]?uid=<user_uuid>
-// Removes the database record and best-effort cleans up its S3 assets
+// DELETE /api/video/[id]
+// Removes the caller's database record and best-effort cleans up its S3 assets
 // (audio + scene images). The rendered MP4 lives in Remotion's own bucket
 // and is left to expire via its lifecycle rule.
 export async function DELETE(req, { params }) {
+  let user;
+  try {
+    user = await requireUser(req);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+
+  const limited = await rateLimit(user.id, "read");
+  if (limited) return limited;
+
   try {
     const { id } = await params;
-    const { searchParams } = new URL(req.url);
-    const uid = searchParams.get("uid");
 
     if (!id) {
       return NextResponse.json({ error: "id is required" }, { status: 400 });
-    }
-    if (!uid) {
-      return NextResponse.json({ error: "uid is required" }, { status: 400 });
     }
 
     const [video] = await db
@@ -61,7 +79,8 @@ export async function DELETE(req, { params }) {
     if (!video) {
       return NextResponse.json({ error: "Video not found" }, { status: 404 });
     }
-    if (video.uid !== uid) {
+    // Owner is the verified token identity, not a client-supplied uid.
+    if (video.uid !== user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

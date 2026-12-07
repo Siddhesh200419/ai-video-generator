@@ -2,16 +2,26 @@ import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { geminiAudioToWav } from "@/lib/pcmToWav";
 import { buildSpeechPart, resolveVoice, resolveLanguageCode } from "@/lib/voiceDirection";
+import { requireUser, authErrorResponse } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 
-const genAI = new GoogleGenerativeAI(
-  process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY,
-);
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 /**
  * Full-script TTS for the video pipeline / occasional checks.
  * Voice picker previews should NOT call this (Gemini TTS daily quota).
  */
 export async function POST(req) {
+  let user;
+  try {
+    user = await requireUser(req);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+
+  const limited = await rateLimit(user.id, "generate");
+  if (limited) return limited;
+
   try {
     const { script, voice, language, model = "gemini-3.8-flash-tts" } = await req.json();
 

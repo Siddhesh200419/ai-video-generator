@@ -1,8 +1,20 @@
 
 import { generateScript } from "@/config/AiModel";
 import { NextResponse } from "next/server";
+import { requireUser, authErrorResponse } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 
 export async function POST(req) {
+  let user;
+  try {
+    user = await requireUser(req);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+
+  const limited = await rateLimit(user.id, "generate");
+  if (limited) return limited;
+
   try {
     const body = await req.json();
 

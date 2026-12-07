@@ -8,6 +8,7 @@ import { Loader2Icon, SparklesIcon, CheckCircle2 } from "lucide-react";
 import axios from "axios";
 import { useAuthContext } from "@/app/provider";
 import toast from "react-hot-toast";
+import { getAuthHeader } from "@/lib/authedFetch";
 
 const suggestions = [
   "Mystery",
@@ -90,10 +91,14 @@ function Topic({ onHandleInputChange }) {
     onHandleInputChange("script", undefined);
 
     try {
-      const result = await axios.post("/api/generate-script", {
-        topic: finalTopic,
-        theme: finalTheme,
-      });
+      const result = await axios.post(
+        "/api/generate-script",
+        {
+          topic: finalTopic,
+          theme: finalTheme,
+        },
+        { headers: await getAuthHeader() },
+      );
 
       const generated = result.data?.scripts;
 

@@ -15,6 +15,7 @@ import { StepNav } from "@/components/creation/StepNav";
 import { useCreationContext } from "@/_context/CreationContext";
 import { useAuthContext } from "@/app/provider";
 import toast from "react-hot-toast";
+import { authedFetch } from "@/lib/authedFetch";
 
 export default function ReviewStep() {
   const router = useRouter();
@@ -60,7 +61,7 @@ export default function ReviewStep() {
       const finalTopic =
         formData.topic?.trim() || finalTitle;
 
-      const resp = await fetch("/api/generate-video-data", {
+      const resp = await authedFetch("/api/generate-video-data", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -71,8 +72,6 @@ export default function ReviewStep() {
           caption: formData.caption,
           voice: formData.voice,
           language: formData.language || "english",
-          uid: user?.id,
-          createdBy: user?.email,
         }),
       });
 

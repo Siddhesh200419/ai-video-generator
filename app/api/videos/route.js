@@ -2,6 +2,8 @@ import { db } from "@/configs/db";
 import { videoData } from "@/configs/schema";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { requireUser, authErrorResponse } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 
 // Pagination defaults. `limit` is clamped so a caller can never request the
 // whole table in one shot.
@@ -34,16 +36,23 @@ const STATUS_FILTERS = {
   failed: ["failed"],
 };
 
-// GET /api/videos?uid=<uuid>&status=<all|ready|rendering|failed>&limit=<n>&offset=<n>
-// Returns a page of the user's videos, newest first.
+// GET /api/videos?status=<all|ready|rendering|failed>&limit=<n>&offset=<n>
+// Returns a page of the caller's videos, newest first.
 export async function GET(req) {
+  let user;
+  try {
+    user = await requireUser(req);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+
+  const limited = await rateLimit(user.id, "read");
+  if (limited) return limited;
+
   try {
     const { searchParams } = new URL(req.url);
-    const uid = searchParams.get("uid");
-
-    if (!uid) {
-      return NextResponse.json({ error: "uid is required" }, { status: 400 });
-    }
+    // Ownership comes from the verified token — never a query parameter.
+    const uid = user.id;
 
     const requestedLimit = Number(searchParams.get("limit"));
     const limit =

@@ -12,7 +12,11 @@ async function harness(options = {}) {
     id: "video-1", status: "pending", currentStep: "queued", progress: 0,
     createdAt: new Date(now), title: "Test", topic: "Space", script: "Hello",
     videoStyle: "Cinematic", voice: "Kore", uid: "user-1", createdBy: "test@example.com",
+    creditsCost: 0, creditsRefunded: false,
   }];
+  // The single user the mocked token resolves to. Credits live here so the
+  // spend/refund adapters can mutate a real balance across a test.
+  const users = [{ id: "user-1", email: "test@example.com", credits: options.userCredits ?? 3 }];
   const sent = [];
   const audioRequests = [];
   const storyboardRequests = [];
@@ -36,7 +40,8 @@ async function harness(options = {}) {
         .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)).slice(0, limit) }),
     }) }) }),
     insert: () => ({ values: (values) => ({ returning: async () => {
-      const row = { id: `video-${rows.length + 1}`, createdAt: new Date(now), ...values };
+      // Mirror the schema defaults so downstream refund checks see the columns.
+      const row = { id: `video-${rows.length + 1}`, createdAt: new Date(now), creditsCost: 0, creditsRefunded: false, ...values };
       rows.push(row);
       return [row];
     } }) }),
@@ -59,6 +64,8 @@ async function harness(options = {}) {
     "drizzle-orm": {
       and: (...predicates) => (row) => predicates.every((predicate) => predicate(row)),
       eq: (key, value) => (row) => row[key] === value,
+      gte: (key, value) => (row) => row[key] >= value,
+      gt: (key, value) => (row) => row[key] > value,
       inArray: (key, values) => (row) => values.includes(row[key]),
       lt: (key, value) => (row) => new Date(row[key]) < value,
       asc: (key) => key,
@@ -92,6 +99,41 @@ async function harness(options = {}) {
       return `https://assets.test/${key}`;
     } },
     "@/lib/pcmToWav": { geminiAudioToWav: () => Buffer.from("wav") },
+    // Stub the token verifier so route handlers run without a real Firebase
+    // token. `id` matches the default row's uid ("user-1").
+    "@/lib/auth": {
+      requireUser: async () => ({ id: "user-1", email: "test@example.com", credits: 3 }),
+      verifyIdToken: async () => ({ uid: "fb-user-1", email: "test@example.com" }),
+      AuthError: class AuthError extends Error {
+        constructor(message, status = 401) {
+          super(message);
+          this.status = status;
+        }
+      },
+      authErrorResponse: (error) => ({
+        body: { error: error?.message },
+        status: error?.status || 500,
+      }),
+    },
+    // Real spend/refund semantics against the in-memory balance. The guard and
+    // idempotency live in the callers, which is what these tests exercise.
+    "@/lib/credits": {
+      CREDITS_PER_VIDEO: 1,
+      spendCredits: async (userId, amount = 1) => {
+        const user = users.find((entry) => entry.id === userId);
+        if (!user || user.credits < amount) return { ok: false, credits: null };
+        user.credits -= amount;
+        return { ok: true, credits: user.credits };
+      },
+      refundCredits: async (userId, amount = 1) => {
+        const user = users.find((entry) => entry.id === userId);
+        if (!user) return null;
+        user.credits += amount;
+        return user.credits;
+      },
+    },
+    // Limiter is a no-op in tests (never blocks a request).
+    "@/lib/ratelimit": { rateLimit: async () => null, clientIp: () => "127.0.0.1" },
     "@remotion/lambda/client": {
       getFunctions: async () => [{ functionName: "renderer" }],
       renderMediaOnLambda: async () => { renders++; return { renderId: "render-1", bucketName: "renders" }; },
@@ -157,7 +199,7 @@ async function harness(options = {}) {
     catch (error) { await fail(error); throw error; }
   };
   return {
-    rows, sent, attempts, sleeps, cache, job, recovery, step, event, run, fail,
+    rows, users, sent, attempts, sleeps, cache, job, recovery, step, event, run, fail,
     audioRequests, storyboardRequests, imageRequests, audioPost: audioRoute.namespace.POST,
     post: route.namespace.POST, helpers: modules.get("@/lib/videoJobs").namespace,
     advance: (ms) => { now += ms; }, stats: () => ({ renders, polls }),
@@ -341,4 +383,50 @@ test("transient polling errors retry the poll without submitting another render"
   assert.equal(h.rows[0].status, "completed");
   assert.equal(h.attempts.get("PollRender-0"), 2);
   assert.equal(h.stats().renders, 1);
+});
+
+test("dispatch charges one credit and rejects an empty balance without creating a job", async () => {
+  const h = await harness({ userCredits: 1 });
+  const accepted = await h.post({ json: async () => ({ ...h.rows[0], title: "Space" }) });
+  assert.equal(accepted.status, 200);
+  assert.equal(h.users[0].credits, 0);
+  assert.equal(h.rows[1].creditsCost, 1);
+
+  const rejected = await h.post({ json: async () => ({ ...h.rows[0], title: "Again" }) });
+  assert.equal(rejected.status, 402);
+  assert.equal(h.rows.length, 2); // no second row was inserted
+  assert.equal(h.users[0].credits, 0);
+});
+
+test("a failed charged job refunds the credit exactly once", async () => {
+  const h = await harness({ failStep: "GenerateAudioFile" });
+  h.rows[0].creditsCost = 1;
+  await assert.rejects(h.run(), /GenerateAudioFile unavailable/);
+  assert.equal(h.rows[0].status, "failed");
+  assert.equal(h.rows[0].creditsRefunded, true);
+  assert.equal(h.users[0].credits, 4); // 3 starting + 1 refunded
+
+  // A retried failure handler or overlapping recovery run must not credit twice.
+  await h.helpers.failVideoJob("video-1", new Error("late failure"));
+  assert.equal(h.users[0].credits, 4);
+});
+
+test("jobs that were never charged do not move the balance on failure", async () => {
+  const h = await harness({ failStep: "GenerateAudioFile" });
+  await assert.rejects(h.run(), /GenerateAudioFile unavailable/);
+  assert.equal(h.rows[0].status, "failed");
+  assert.equal(h.rows[0].creditsRefunded, false);
+  assert.equal(h.users[0].credits, 3);
+});
+
+test("recovery refunds charged jobs it expires", async () => {
+  const now = Date.parse("2026-01-01T12:00:00Z");
+  const h = await harness({ rows: [{
+    id: "old", status: "pending", createdAt: new Date(now - 31 * 60_000),
+    uid: "user-1", creditsCost: 1, creditsRefunded: false,
+  }] });
+  await h.recovery.handler({ step: h.step });
+  assert.equal(h.rows[0].status, "failed");
+  assert.equal(h.rows[0].creditsRefunded, true);
+  assert.equal(h.users[0].credits, 4);
 });

@@ -14,13 +14,17 @@ function Provider({ children }) {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         try {
-          // Upsert user in Neon via our new API route
+          // Provision/refresh the user with their verified Firebase ID token.
+          // The server derives email + identity from the token, never the body.
+          const token = await firebaseUser.getIdToken();
           const resp = await fetch("/api/user", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
             body: JSON.stringify({
               name: firebaseUser?.displayName || firebaseUser?.email?.split("@")[0],
-              email: firebaseUser?.email,
               pictureURL: firebaseUser?.photoURL,
             }),
           });

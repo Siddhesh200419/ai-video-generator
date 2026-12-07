@@ -2,49 +2,95 @@
 import { users } from "@/configs/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { verifyIdToken, authErrorResponse } from "@/lib/auth";
+import { rateLimit } from "@/lib/ratelimit";
 
 // POST /api/user
-// Creates a new user if they don't exist, returns the user record either way.
-// Called from provider.js on Firebase auth state change.
+// Provisions/refreshes the caller using their VERIFIED Firebase ID token.
+// The email is taken from the token, never from the request body.
 export async function POST(req) {
+  let identity;
   try {
-    const { name, email, pictureURL } = await req.json();
+    identity = await verifyIdToken(req);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
 
+  const limited = await rateLimit(identity.uid, "read");
+  if (limited) return limited;
+
+  try {
+    const body = await req.json().catch(() => ({}));
+    const email = identity.email;
     if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Account email unavailable" },
+        { status: 400 },
+      );
     }
 
-    // Check if user already exists
-    const existing = await db
+    const name =
+      typeof body?.name === "string" && body.name.trim()
+        ? body.name.trim()
+        : email.split("@")[0];
+    const pictureURL =
+      typeof body?.pictureURL === "string" ? body.pictureURL : "";
+
+    // Fast path: row already linked to this Firebase identity.
+    const [existing] = await db
       .select()
       .from(users)
-      .where(eq(users.email, email))
+      .where(eq(users.firebaseUid, identity.uid))
       .limit(1);
 
-    if (existing.length > 0) {
-      const existingUser = existing[0];
-      // Refresh profile fields if they changed (e.g. name set right after
-      // email/password sign-up, or photo added on first Google sign-in)
+    if (existing) {
       const updates = {};
-      if (name && name !== existingUser.name) updates.name = name;
-      if (pictureURL && pictureURL !== existingUser.pictureURL)
+      if (name && name !== existing.name) updates.name = name;
+      if (pictureURL && pictureURL !== existing.pictureURL)
         updates.pictureURL = pictureURL;
       if (Object.keys(updates).length > 0) {
         const [updated] = await db
           .update(users)
           .set(updates)
-          .where(eq(users.email, email))
+          .where(eq(users.id, existing.id))
           .returning();
         return NextResponse.json(updated);
       }
       // Return existing user (includes current credits balance)
-      return NextResponse.json(existingUser);
+      return NextResponse.json(existing);
     }
 
-    // Insert new user with 3 free credits
+    // Backfill the UID onto a pre-existing email-keyed row so older accounts
+    // (created before firebase_uid existed) keep their credits and videos.
+    const [byEmail] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    if (byEmail) {
+      const [updated] = await db
+        .update(users)
+        .set({
+          firebaseUid: identity.uid,
+          name,
+          pictureURL: pictureURL || byEmail.pictureURL,
+        })
+        .where(eq(users.id, byEmail.id))
+        .returning();
+      return NextResponse.json(updated);
+    }
+
+    // Brand-new account: 3 free credits.
     const [newUser] = await db
       .insert(users)
-      .values({ name, email, pictureURL: pictureURL || "", credits: 3 })
+      .values({
+        name,
+        email,
+        pictureURL,
+        firebaseUid: identity.uid,
+        credits: 3,
+      })
       .returning();
 
     return NextResponse.json(newUser);

@@ -20,6 +20,7 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useAuthContext } from "@/app/provider";
 import { PIPELINE_STEPS, getStepState } from "@/lib/videoProgress";
+import { authedFetch } from "@/lib/authedFetch";
 import toast from "react-hot-toast";
 
 function PlayVideoPage() {
@@ -30,7 +31,7 @@ function PlayVideoPage() {
   const [deleting, setDeleting] = useState(false);
 
   const fetchVideo = async () => {
-    const resp = await fetch(`/api/video/${videoId}`);
+    const resp = await authedFetch(`/api/video/${videoId}`);
     if (resp.ok) {
       const data = await resp.json();
       setVideoData(data);
@@ -68,7 +69,7 @@ function PlayVideoPage() {
     if (!user?.id || !videoId) return;
     setDeleting(true);
     try {
-      const resp = await fetch(`/api/video/${videoId}?uid=${user.id}`, {
+      const resp = await authedFetch(`/api/video/${videoId}`, {
         method: "DELETE",
       });
       if (!resp.ok) {

@@ -29,6 +29,7 @@ const ReelPlayer = dynamic(
 );
 import { triggerConfetti } from "@/lib/confetti";
 import { useCreationContext } from "@/_context/CreationContext";
+import { authedFetch } from "@/lib/authedFetch";
 
 function VideoResultContent() {
   const router = useRouter();
@@ -47,7 +48,7 @@ function VideoResultContent() {
 
     const fetchVideo = async () => {
       try {
-        const resp = await fetch(`/api/video/${videoId}`);
+        const resp = await authedFetch(`/api/video/${videoId}`);
         if (resp.ok) {
           const data = await resp.json();
           setVideoData(data);

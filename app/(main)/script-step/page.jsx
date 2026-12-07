@@ -14,6 +14,7 @@ import LivePreview from "@/components/creation/LivePreview";
 import { useCreationContext } from "@/_context/CreationContext";
 import axios from "axios";
 import toast from "react-hot-toast";
+import { getAuthHeader } from "@/lib/authedFetch";
 
 const genres = [
   "Mystery",
@@ -83,12 +84,16 @@ export default function ScriptStep() {
     setErrorMsg("");
 
     try {
-      const result = await axios.post("/api/generate-script", {
-        topic: finalTopic,
-        title: formData.title?.trim() || finalTopic,
-        theme: finalTheme,
-        language: formData.language || "english",
-      });
+      const result = await axios.post(
+        "/api/generate-script",
+        {
+          topic: finalTopic,
+          title: formData.title?.trim() || finalTopic,
+          theme: finalTheme,
+          language: formData.language || "english",
+        },
+        { headers: await getAuthHeader() },
+      );
 
       const generated = result.data?.scripts;
 

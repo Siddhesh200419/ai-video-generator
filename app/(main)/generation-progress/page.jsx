@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { triggerConfetti } from "@/lib/confetti";
 import { useCreationContext } from "@/_context/CreationContext";
 import { PIPELINE_STEPS, getStepState } from "@/lib/videoProgress";
+import { authedFetch } from "@/lib/authedFetch";
 
 function GenerationProgressContent() {
   const router = useRouter();
@@ -27,7 +28,7 @@ function GenerationProgressContent() {
       // Don't poll while the tab is hidden — resume on the next visible tick.
       if (document.hidden) return;
       try {
-        const resp = await fetch(`/api/video/${videoId}`);
+        const resp = await authedFetch(`/api/video/${videoId}`);
         if (!resp.ok) return;
         const data = await resp.json();
         setVideoData(data);

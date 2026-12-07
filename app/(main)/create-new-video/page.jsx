@@ -7,16 +7,15 @@ import Captions from "./_components/Captions";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Loader2Icon, WandSparkles } from "lucide-react";
 import Preview from "./_components/Preview";
-import { useAuthContext } from "@/app/provider";
 import { useCreationContext } from "@/_context/CreationContext";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import { authedFetch } from "@/lib/authedFetch";
 
 const STEPS = ["Content", "Style", "Theme & Voice", "Review"];
 
 function CreateNewVideo() {
   const [formData, setFormData] = useState();
-  const { user } = useAuthContext();
   const { resetFormData } = useCreationContext();
   const [loading, setLoading] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
@@ -66,7 +65,7 @@ function CreateNewVideo() {
       return;
     }
     setLoading(true);
-    const resp = await fetch("/api/generate-video-data", {
+    const resp = await authedFetch("/api/generate-video-data", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -77,8 +76,6 @@ function CreateNewVideo() {
         caption: formData.caption,
         voice: formData.voice,
         language: formData.language || "english",
-        uid: user?.id,
-        createdBy: user?.email,
       }),
     });
 

@@ -125,10 +125,7 @@ export const GenerateVideoData = inngest.createFunction(
     // Started but not awaited here, so it runs in parallel with the image-prompt branch.
     await step.run("MarkAudioStep", () => markStep("audio", 10));
     const audioPromise = step.run("GenerateAudioFile", async () => {
-      const genAI = new GoogleGenerativeAI(
-        process.env.GEMINI_API_KEY ||
-        process.env.NEXT_PUBLIC_GEMINI_API_KEY
-      );
+      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
       const model = genAI.getGenerativeModel(
         { model: "gemini-3.8-flash-tts" },
@@ -338,10 +335,7 @@ Video context: ${JSON.stringify({
     // Captions depend only on the uploaded audio, not on any scene images.
     const captionsPromise = audioPromise.then((GenerateAudioFile) =>
       step.run("generateCaptions", async () => {
-        const deepgram = createClient(
-          process.env.DEEPGRAM_API_KEY ||
-            process.env.NEXT_PUBLIC_DEEPGRAM_API_KEY
-        );
+        const deepgram = createClient(process.env.DEEPGRAM_API_KEY);
 
         // Map app language → Deepgram language code.
         // For Hinglish/Marathlish the audio is spoken in the target language,
