@@ -551,6 +551,10 @@ AWS_SERVE_URL=your-deployed-remotion-site-url
 # Asset Storage
 ASSET_BUCKET=your-s3-bucket
 ASSET_REGION=us-east-1
+
+# Rate limiting (optional — omit both to disable the limiter)
+UPSTASH_REDIS_REST_URL=your-upstash-rest-url
+UPSTASH_REDIS_REST_TOKEN=your-upstash-rest-token
 ```
 
 ### Optional Configuration

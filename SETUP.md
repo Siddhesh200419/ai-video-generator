@@ -65,11 +65,9 @@ Fill it in using the reference below. Every variable is read by the code — the
 |---|---|
 | `GROQ_API_KEY` | Script + scene-prompt generation |
 | `GEMINI_API_KEY` | Voiceover synthesis (server-side TTS) |
-| `NEXT_PUBLIC_GEMINI_API_KEY` | Fallback for the TTS key; **legacy — prefer `GEMINI_API_KEY`** |
 | `CLOUDFLARE_ACCOUNT_ID` | FLUX scene image generation |
 | `CLOUDFLARE_API_TOKEN` | FLUX scene image generation |
 | `DEEPGRAM_API_KEY` | Caption alignment |
-| `NEXT_PUBLIC_DEEPGRAM_API_KEY` | Fallback for the caption key; **legacy — prefer `DEEPGRAM_API_KEY`** |
 
 Optional model / throughput tuning:
 
@@ -83,7 +81,7 @@ Optional model / throughput tuning:
 > **Security note:** variables prefixed with `NEXT_PUBLIC_` are embedded in the
 > browser bundle. Only `NEXT_PUBLIC_FIREBASE_API_KEY` genuinely needs that prefix
 > (the Firebase client SDK runs in the browser). The Gemini and Deepgram keys are
-> used only server-side, so the non-prefixed names are preferred.
+> used only server-side and must use the non-prefixed names.
 
 #### Authentication
 
@@ -112,6 +110,18 @@ Other Firebase values (project id, auth domain, app id) are already hard-coded i
 | `INNGEST_SIGNING_KEY` | Production webhook verification |
 
 Both are only needed in production. Locally, the Inngest dev server handles this.
+
+#### Rate limiting
+
+| Variable | Required for |
+|---|---|
+| `UPSTASH_REDIS_REST_URL` | Per-user API rate limiting |
+| `UPSTASH_REDIS_REST_TOKEN` | Per-user API rate limiting |
+
+Rate limiting is **optional**: if these are unset the app runs normally with the
+limiter disabled (useful for local dev and CI). To enable it, create a free
+Upstash Redis database and copy its REST URL and token. Paid endpoints (script,
+TTS, video dispatch) allow ~10/min and ~100/day per user; read endpoints ~60/min.
 
 ### 3. Push the database schema
 

@@ -6,6 +6,7 @@
 #   - Groq / Gemini / Cloudflare / Deepgram -> API keys
 #   - Firebase Auth    -> NEXT_PUBLIC_FIREBASE_API_KEY
 #   - AWS S3 + Remotion Lambda -> REMOTION_AWS_* keys
+#   - Upstash Redis (optional rate limiting) -> UPSTASH_REDIS_REST_*
 #
 # Put those credentials in .env / .env.local (see SETUP.md).
 
