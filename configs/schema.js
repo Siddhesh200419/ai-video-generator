@@ -4,6 +4,7 @@ import {
   varchar,
   text,
   integer,
+  boolean,
   jsonb,
   timestamp,
   index,
@@ -15,6 +16,10 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: varchar("name", { length: 255 }).notNull(),
   email: varchar("email", { length: 255 }).notNull().unique(),
+  // Firebase UID (`sub` from the verified ID token). Nullable so pre-existing
+  // email-keyed rows can be backfilled on the user's next login; unique so one
+  // Firebase identity resolves to exactly one DB row.
+  firebaseUid: varchar("firebase_uid", { length: 255 }).unique(),
   pictureURL: text("picture_url").notNull(),
   credits: integer("credits").notNull().default(3),
   createdAt: timestamp("created_at", { withTimezone: true })
@@ -48,6 +53,13 @@ export const videoData = pgTable("video_data", {
   // 'pending' | 'generating' | 'completed' | 'failed'
   status: varchar("status", { length: 50 }).notNull().default("pending"),
   errorMessage: text("error_message"), // populated when status = 'failed'
+
+  // Credit ledger. `creditsCost` is the amount charged when the job was
+  // dispatched (0 = never charged, e.g. legacy rows). `creditsRefunded` is the
+  // idempotency guard: it flips to true exactly once on the first refund so a
+  // retried failure handler cannot credit the same job twice.
+  creditsCost: integer("credits_cost").notNull().default(0),
+  creditsRefunded: boolean("credits_refunded").notNull().default(false),
 
   // Live pipeline progress, driven by the Inngest function so the UI can
   // mirror the real execution instead of simulating it.
