@@ -10,6 +10,9 @@ import { useAuthContext } from "@/app/provider";
 import toast from "react-hot-toast";
 import { getAuthHeader } from "@/lib/authedFetch";
 
+import { hasVideoCredit } from "@/lib/creditPolicy";
+import CreditNotice from "@/components/creation/CreditNotice";
+
 const suggestions = [
   "Mystery",
   "Motivation",
@@ -33,7 +36,7 @@ function Topic({ onHandleInputChange }) {
   const [scripts, setScripts] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const { user } = useAuthContext();
+  const { credits, refreshCredits } = useAuthContext();
   const scriptsRef = useRef(null);
 
   useEffect(() => {
@@ -73,7 +76,7 @@ function Topic({ onHandleInputChange }) {
 
   const GenerateScript = async () => {
     // Prevent duplicate submissions.
-    if (loading) return;
+    if (loading || !hasVideoCredit(credits)) return;
 
     const finalTopic = customTopic.trim() || title.trim();
     const finalTheme = selectTopic.trim();
@@ -126,6 +129,7 @@ function Topic({ onHandleInputChange }) {
         "Failed to generate scripts. Please try again.",
       );
     } finally {
+      void refreshCredits();
       setLoading(false);
     }
   };
@@ -208,13 +212,15 @@ function Topic({ onHandleInputChange }) {
         />
       </div>
 
+      <CreditNotice />
+
       {/* Generate Script Button */}
       <div className="flex items-center gap-4">
         <Button
           type="button"
           size="default"
           className="cursor-pointer font-semibold rounded-md bg-primary text-primary-foreground text-sm gap-2 shadow-md"
-          disabled={loading}
+          disabled={loading || !hasVideoCredit(credits)}
           onClick={GenerateScript}
         >
           {loading ? (

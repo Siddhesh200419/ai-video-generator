@@ -12,6 +12,10 @@ import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { authedFetch } from "@/lib/authedFetch";
 
+import { useAuthContext } from "@/app/provider";
+import { hasVideoCredit } from "@/lib/creditPolicy";
+import CreditNotice from "@/components/creation/CreditNotice";
+
 const STEPS = ["Content", "Style", "Theme & Voice", "Review"];
 
 function CreateNewVideo() {
@@ -20,6 +24,7 @@ function CreateNewVideo() {
   const [loading, setLoading] = useState(false);
   const [activeStep, setActiveStep] = useState(0);
   const router = useRouter();
+  const { credits, refreshCredits } = useAuthContext();
 
   const onHandleInputChange = (fieldName, fieldValue) => {
     setFormData((prev) => ({
@@ -40,6 +45,7 @@ function CreateNewVideo() {
   const completedSteps = getStepCompletion();
 
   const GenerateVideo = async () => {
+    if (loading || !hasVideoCredit(credits)) return;
     if (!formData?.title) {
       toast.error("Please enter a project title");
       return;
@@ -65,38 +71,44 @@ function CreateNewVideo() {
       return;
     }
     setLoading(true);
-    const resp = await authedFetch("/api/generate-video-data", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: formData.title,
-        topic: formData.topic,
-        script: formData.script,
-        videoStyle: formData.videoStyle,
-        caption: formData.caption,
-        voice: formData.voice,
-        language: formData.language || "english",
-      }),
-    });
+    try {
+      const resp = await authedFetch("/api/generate-video-data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: formData.title,
+          topic: formData.topic,
+          script: formData.script,
+          videoStyle: formData.videoStyle,
+          caption: formData.caption,
+          voice: formData.voice,
+          language: formData.language || "english",
+        }),
+      });
 
-    if (!resp.ok) {
-      const err = await resp.json();
-      toast.error(err?.error ?? "Failed to create video");
+      if (!resp.ok) {
+        const err = await resp.json();
+        toast.error(err?.error ?? "Failed to create video");
+        return;
+      }
+
+      const result = await resp.json();
+      console.log("Video created:", result);
+      toast.success("Video generation started!");
+      setFormData(undefined);
+      resetFormData();
+      router.push("/dashboard");
+    } catch (error) {
+      toast.error(error.message || "Failed to create video");
+    } finally {
       setLoading(false);
-      return;
+      void refreshCredits();
     }
-
-    const result = await resp.json();
-    console.log("Video created:", result);
-    setLoading(false);
-    toast.success("Video generation started!");
-    setFormData(undefined);
-    resetFormData();
-    router.push("/dashboard");
   };
 
   return (
     <div className="bg-background text-foreground flex flex-col min-h-[760px]">
+      <CreditNotice />
       {/* Step Progress Nav */}
       <nav
         aria-label="Create flow steps"
@@ -192,7 +204,7 @@ function CreateNewVideo() {
             <Button
               size="lg"
               className="w-full md:w-auto px-8 h-12 text-base shadow-none gap-2"
-              disabled={loading}
+              disabled={loading || !hasVideoCredit(credits)}
               onClick={GenerateVideo}
             >
               {loading ? (

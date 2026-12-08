@@ -17,10 +17,13 @@ import { useAuthContext } from "@/app/provider";
 import toast from "react-hot-toast";
 import { authedFetch } from "@/lib/authedFetch";
 
+import { hasVideoCredit } from "@/lib/creditPolicy";
+import CreditNotice from "@/components/creation/CreditNotice";
+
 export default function ReviewStep() {
   const router = useRouter();
   const { formData, updateFormData, resetFormData } = useCreationContext();
-  const { user } = useAuthContext();
+  const { user, credits, refreshCredits } = useAuthContext();
   const [loading, setLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -37,6 +40,7 @@ export default function ReviewStep() {
     !!formData.videoStyle;
 
   const handleGenerateVideo = async () => {
+    if (loading || !hasVideoCredit(credits)) return;
     if (!user) {
       toast.error("Please log in or sign up before generating a video");
       router.push("/log-in");
@@ -96,6 +100,7 @@ export default function ReviewStep() {
       console.error("Generation error:", err);
       toast.error(err.message || "Failed to start generation");
     } finally {
+      void refreshCredits();
       setLoading(false);
     }
   };
@@ -227,6 +232,8 @@ export default function ReviewStep() {
               Include subtle film-grain texture
             </label>
 
+            <CreditNotice />
+
             {!isFormComplete && (
               <div className="rounded-lg bg-destructive/10 border border-destructive/20 flex mt-6 p-4 justify-between items-center gap-4">
                 <div>
@@ -263,7 +270,7 @@ export default function ReviewStep() {
               </span>
               <button
                 type="button"
-                disabled={loading || !isFormComplete}
+                disabled={loading || !isFormComplete || !hasVideoCredit(credits)}
                 className="font-semibold rounded-md bg-primary text-primary-foreground text-sm inline-flex px-5 items-center gap-2 h-10 hover:bg-primary/90 disabled:opacity-50"
                 onClick={handleGenerateVideo}
               >

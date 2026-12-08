@@ -10,8 +10,11 @@ import { useCreationContext } from "@/_context/CreationContext";
 import { PIPELINE_STEPS, getStepState } from "@/lib/videoProgress";
 import { authedFetch } from "@/lib/authedFetch";
 
+import { useAuthContext } from "@/app/provider";
+
 function GenerationProgressContent() {
   const router = useRouter();
+  const { refreshCredits } = useAuthContext();
   const searchParams = useSearchParams();
   const videoId = searchParams.get("videoId");
   const { resetFormData } = useCreationContext();
@@ -37,12 +40,14 @@ function GenerationProgressContent() {
           if (finishedRef.current) return;
           finishedRef.current = true;
           clearInterval(interval);
+          void refreshCredits();
           triggerConfetti();
           resetFormData();
           setTimeout(() => {
             router.push(`/video-result?videoId=${videoId}`);
           }, 1200);
         } else if (data.status === "failed") {
+          void refreshCredits();
           setHasError(true);
           clearInterval(interval);
         }
@@ -54,7 +59,7 @@ function GenerationProgressContent() {
     checkStatus();
     interval = setInterval(checkStatus, 2500);
     return () => clearInterval(interval);
-  }, [videoId, router]);
+  }, [videoId, router, refreshCredits]);
 
   // Real progress reported by the pipeline (0-100).
   const percent = videoData?.progress ?? 0;

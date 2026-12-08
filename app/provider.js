@@ -6,12 +6,16 @@ import { Toaster } from "react-hot-toast";
 import { auth } from "@/config/firebaseConfig";
 import { AuthContext } from "@/_context/Authcontext";
 import { CreationProvider } from "@/_context/CreationContext";
+import { useCreditBalance } from "@/hooks/useCreditBalance";
 
 function Provider({ children }) {
   const [user, setUser] = useState();
+  const creditBalance = useCreditBalance(user?.id);
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      setUser(firebaseUser ? undefined : null);
       if (firebaseUser) {
         try {
           // Provision/refresh the user with their verified Firebase ID token.
@@ -28,11 +32,12 @@ function Provider({ children }) {
               pictureURL: firebaseUser?.photoURL,
             }),
           });
+          if (!resp.ok) throw new Error("Unable to sync account");
           const result = await resp.json();
-          console.log("User synced:", result);
-          setUser(result);
+          if (active && auth.currentUser === firebaseUser) setUser(result);
         } catch (err) {
           console.error("Error syncing user:", err);
+          if (!active || auth.currentUser !== firebaseUser) return;
           setUser({
             email: firebaseUser?.email,
             name: firebaseUser?.displayName || firebaseUser?.email?.split("@")[0],
@@ -43,12 +48,12 @@ function Provider({ children }) {
         setUser(null);
       }
     });
-    return () => unsubscribe();
+    return () => { active = false; unsubscribe(); };
   }, []);
 
   return (
     <div>
-      <AuthContext.Provider value={{ user, setUser }}>
+      <AuthContext.Provider value={{ user, setUser, ...creditBalance }}>
         <CreationProvider>
           <NextThemesProvider
             attribute="class"

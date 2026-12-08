@@ -13,6 +13,9 @@ import { StepNav } from "@/components/creation/StepNav";
 import LivePreview from "@/components/creation/LivePreview";
 import { useCreationContext } from "@/_context/CreationContext";
 import axios from "axios";
+import { useAuthContext } from "@/app/provider";
+import { hasVideoCredit } from "@/lib/creditPolicy";
+import CreditNotice from "@/components/creation/CreditNotice";
 import toast from "react-hot-toast";
 import { getAuthHeader } from "@/lib/authedFetch";
 
@@ -28,6 +31,7 @@ const genres = [
 
 export default function ScriptStep() {
   const router = useRouter();
+  const { credits, refreshCredits } = useAuthContext();
   const { formData, updateFormData } = useCreationContext();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -67,7 +71,7 @@ export default function ScriptStep() {
   ];
 
   const handleGenerateScripts = async () => {
-    if (loading || !canGenerate) return;
+    if (loading || !canGenerate || !hasVideoCredit(credits)) return;
     const finalTopic = formData.topic?.trim() || formData.title?.trim();
     const finalTheme = formData.theme?.trim() || "Facts";
 
@@ -118,6 +122,7 @@ export default function ScriptStep() {
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
+      void refreshCredits();
       setLoading(false);
     }
   };
@@ -240,11 +245,13 @@ export default function ScriptStep() {
               )}
             </div>
 
+            <CreditNotice />
+
             {/* Generate Script Action */}
             <div className="flex items-center gap-4">
               <button
                 type="button"
-                disabled={loading || !canGenerate}
+                disabled={loading || !canGenerate || !hasVideoCredit(credits)}
                 onClick={handleGenerateScripts}
                 className="font-semibold rounded-md bg-primary text-primary-foreground text-sm inline-flex px-5 items-center gap-2 h-10 hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
