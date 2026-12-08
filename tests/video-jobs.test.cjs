@@ -115,21 +115,30 @@ async function harness(options = {}) {
         status: error?.status || 500,
       }),
     },
-    // Real spend/refund semantics against the in-memory balance. The guard and
-    // idempotency live in the callers, which is what these tests exercise.
+    // Lifecycle tests use an atomic service adapter. The PostgreSQL statements
+    // and rollback behavior are exercised separately in credit-ledger.test.cjs.
     "@/lib/credits": {
-      CREDITS_PER_VIDEO: 1,
-      spendCredits: async (userId, amount = 1) => {
-        const user = users.find((entry) => entry.id === userId);
-        if (!user || user.credits < amount) return { ok: false, credits: null };
-        user.credits -= amount;
-        return { ok: true, credits: user.credits };
+      createChargedVideo: async (user, data) => {
+        const account = users.find((entry) => entry.id === user.id);
+        if (!account || account.credits < 1) return null;
+        const row = { id: `video-${rows.length + 1}`, createdAt: new Date(now),
+          ...data, uid: user.id, createdBy: user.email, status: "pending",
+          creditsCost: 1, creditsRefunded: false };
+        rows.push(row);
+        account.credits--;
+        return row;
       },
-      refundCredits: async (userId, amount = 1) => {
-        const user = users.find((entry) => entry.id === userId);
-        if (!user) return null;
-        user.credits += amount;
-        return user.credits;
+      failAndRefundVideoJobs: async (condition, errorMessage) => {
+        const failed = rows.filter((row) => condition(row) && ["pending", "generating"].includes(row.status));
+        for (const row of failed) {
+          row.status = "failed";
+          row.errorMessage = errorMessage;
+          if (row.creditsCost > 0 && !row.creditsRefunded) {
+            users.find((user) => user.id === row.uid).credits += row.creditsCost;
+            row.creditsRefunded = true;
+          }
+        }
+        return failed;
       },
     },
     // Limiter is a no-op in tests (never blocks a request).
