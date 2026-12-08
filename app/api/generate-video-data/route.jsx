@@ -1,10 +1,8 @@
-import { db } from "@/configs/db";
-import { videoData } from "@/configs/schema";
 import { inngest } from "@/inngest/client";
 import { NextResponse } from "next/server";
 import { videoJobEvent } from "@/lib/videoJobs";
 import { requireUser, authErrorResponse } from "@/lib/auth";
-import { CREDITS_PER_VIDEO, spendCredits, refundCredits } from "@/lib/credits";
+import { createChargedVideo } from "@/lib/credits";
 import { rateLimit } from "@/lib/ratelimit";
 
 export async function POST(req) {
@@ -40,42 +38,16 @@ export async function POST(req) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
-    // 2. Charge upfront. The guard lives inside the single UPDATE, so concurrent
-    //    dispatches cannot push the balance negative.
-    const charge = await spendCredits(user.id, CREDITS_PER_VIDEO);
-    if (!charge.ok) {
+    // Debit, pending outbox row, and ledger entry are one database statement.
+    // Any insert/ledger failure rolls back the debit automatically.
+    const newVideo = await createChargedVideo(user, {
+      title, topic, script, videoStyle, caption, voice, language: resolvedLanguage,
+    });
+    if (!newVideo) {
       return NextResponse.json(
-        { error: "Not enough credits" },
+        { error: "Not enough credits", code: "INSUFFICIENT_CREDITS" },
         { status: 402 },
       );
-    }
-
-    // 3. Insert video record with status = 'pending'. If this fails the job
-    //    never exists, so refund immediately — the credits cannot be recovered
-    //    through the per-video guard.
-    let newVideo;
-    try {
-      [newVideo] = await db
-        .insert(videoData)
-        .values({
-          title,
-          topic,
-          script,
-          videoStyle,
-          caption,
-          voice,
-          language: resolvedLanguage,
-          // Ownership comes from the verified token — never the request body.
-          uid: user.id,
-          createdBy: user.email,
-          status: "pending",
-          creditsCost: CREDITS_PER_VIDEO,
-        })
-        .returning();
-    } catch (error) {
-      await refundCredits(user.id, CREDITS_PER_VIDEO);
-      console.error("[POST /api/generate-video-data] Insert failed, refunded:", error);
-      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
     }
 
     // The committed pending row is also the outbox. If sending fails (or this

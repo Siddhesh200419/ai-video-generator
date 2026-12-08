@@ -1,6 +1,6 @@
 import { db } from "@/configs/db";
 import { videoData } from "@/configs/schema";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { deleteFiles } from "@/lib/storage";
 import { requireUser, authErrorResponse } from "@/lib/auth";
@@ -86,7 +86,19 @@ export async function DELETE(req, { params }) {
 
     // Delete the DB row first — it is the source of truth, so a storage
     // hiccup can never leave an undeletable record behind.
-    await db.delete(videoData).where(eq(videoData.id, id));
+    // Keep active jobs available to recovery so a later failure can refund
+    // them. Deletion never deletes their independent credit-ledger entries.
+    const deleted = await db.delete(videoData).where(and(
+      eq(videoData.id, id),
+      eq(videoData.uid, user.id),
+      inArray(videoData.status, ["completed", "failed"]),
+    )).returning({ id: videoData.id });
+    if (deleted.length === 0) {
+      return NextResponse.json(
+        { error: "Wait for video generation to finish before deleting it." },
+        { status: 409 },
+      );
+    }
 
     // Best-effort asset cleanup (keys are derived, no bucket listing needed).
     const keys = [];

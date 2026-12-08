@@ -1,4 +1,4 @@
-﻿import { db } from "@/configs/db";
+﻿﻿import { db } from "@/configs/db";
 import { users } from "@/configs/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";

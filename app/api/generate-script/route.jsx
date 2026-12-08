@@ -3,6 +3,7 @@ import { generateScript } from "@/config/AiModel";
 import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
+import { CREDITS_PER_VIDEO, hasVideoCredit } from "@/lib/creditPolicy";
 
 export async function POST(req) {
   let user;
@@ -10,6 +11,18 @@ export async function POST(req) {
     user = await requireUser(req);
   } catch (error) {
     return authErrorResponse(error);
+  }
+
+  // Eligibility only: scripts do not spend credits. Video dispatch charges
+  // atomically and rechecks the balance even if another tab spends meanwhile.
+  if (!hasVideoCredit(user.credits)) {
+    return NextResponse.json(
+      {
+        error: `You need at least ${CREDITS_PER_VIDEO} credit to generate scripts.`,
+        code: "INSUFFICIENT_CREDITS",
+      },
+      { status: 402 },
+    );
   }
 
   const limited = await rateLimit(user.id, "generate");
