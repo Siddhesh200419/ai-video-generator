@@ -230,3 +230,64 @@ npm start
   in [app/provider.js](../app/provider.js) on every auth state change.
 - **Captions never appear** — confirm the Deepgram key is valid and the audio URL
   is publicly reachable (Deepgram transcribes by URL, not by upload).
+
+## Credit ledger rollout (migration 0006)
+
+> **Status: Applied.** Migration 0006 has been applied to the production Neon
+> database (2026-12-08). The `credit_ledger` table, opening balances, welcome
+> grant trigger, and append-only triggers are in place. `drizzle-kit migrate`
+> is now a no-op. The steps below are kept for reference / disaster recovery.
+
+Credit changes now commit atomically with their job and ledger records. Script
+creation only checks eligibility; submitting a video spends one credit. A failed
+job refunds its recorded `credits_cost` once. Active videos cannot be deleted,
+so recovery can still find them. Deleting terminal videos preserves ledger rows.
+
+Apply `drizzle/0006_credit_ledger.sql` before running the updated app/workers.
+This migration adds the ledger, nonnegative balance constraints, an opening
+balance for every existing user, a welcome-grant trigger for new users, and
+triggers that reject ledger updates, deletes, and truncation. The welcome trigger
+is part of signup's transaction; a ledger failure also rolls back the account.
+**Use the SQL migration, not `drizzle-kit push`: push does not install these
+custom triggers or backfill balances.**
+
+For an existing database with migrations through `0005` recorded in Drizzle:
+
+1. Pause signup, generation requests, and Inngest/recovery workers; wait for
+   in-flight database writes to finish. Keep them paused through the deployment.
+   Old workers must not write balances after the opening snapshot.
+2. Take a database snapshot and review existing negative balances or failed jobs
+   with `credits_cost > 0 AND credits_refunded = false`. Reconcile historical
+   discrepancies before taking the opening balance. The old code could also set
+   `credits_refunded = true` before adding the balance; the flag alone cannot
+   establish whether those historical refunds actually happened.
+3. Run `npx drizzle-kit migrate` against the intended database. For databases
+   managed manually, apply **only** `0006_credit_ledger.sql` inside one SQL
+   transaction and reconcile migration tracking; do not replay the introspected
+   `0000` baseline or older migrations against existing tables.
+4. Deploy the updated app and workers together, then resume traffic.
+5. Confirm that creating an account records a welcome grant, a submitted video
+   records a spend, and a failed test job records exactly one refund.
+
+Do not roll back to the old application after this migration without an explicit
+reconciliation plan: old code changes balances without ledger entries. Never
+edit balances directly or change an existing ledger row. Payment grants and
+manual adjustment operations are not implemented yet.
+
+This query should return no rows after the rollout:
+
+```sql
+SELECT u.id, u.credits, COALESCE(SUM(l.amount), 0) AS ledger_balance
+FROM users u
+LEFT JOIN credit_ledger l ON l.user_id = u.id
+GROUP BY u.id, u.credits
+HAVING u.credits <> COALESCE(SUM(l.amount), 0);
+```
+
+`npm test` runs the real credit SQL against disposable PGlite PostgreSQL databases
+without credentials or paid provider calls. It covers migration backfills,
+welcome grants, insufficient credits, rollback on video/ledger failure, repeat
+refunds, bulk recovery, and immutable history. PGlite serializes its connections;
+these tests do not substitute for a multi-connection concurrency test against a
+staging PostgreSQL/Neon database. The production balance check uses a conditional
+`UPDATE` under PostgreSQL row locks.

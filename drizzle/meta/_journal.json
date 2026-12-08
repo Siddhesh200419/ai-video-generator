@@ -43,6 +43,13 @@
       "when": 1796650919017,
       "tag": "0005_overjoyed_tombstone",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796708741387,
+      "tag": "0006_credit_ledger",
+      "breakpoints": true
     }
   ]
 }

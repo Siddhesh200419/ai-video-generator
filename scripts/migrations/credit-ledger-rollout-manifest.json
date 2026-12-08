@@ -1,0 +1,41 @@
+{
+  "sqlSha256": "caa5725d8975b46830511e53af654f3d14b66fa04d4be7bf6efbce786bc838f8",
+  "migrations": [
+    {
+      "tag": "0000_ambitious_jack_murdock",
+      "hash": "3a755e035faee7837001d6490a6c17e3e92e59155e169387e9642233953bab7e",
+      "created_at": 1792802337670
+    },
+    {
+      "tag": "0001_typical_marvel_boy",
+      "hash": "d160e1059873313272461d586855ba5ac24be2d8e953c52fe638924c3d06cbae",
+      "created_at": 1794194780944
+    },
+    {
+      "tag": "0002_add_video_uid_created_at_index",
+      "hash": "64b5704f1d3dfa76cc87a4c2c6bbe1b4789927f80d8b064ae602a6abe1cc329e",
+      "created_at": 1794365905248
+    },
+    {
+      "tag": "0003_large_shaman",
+      "hash": "251d0e958ce0a9cb1fc27f9598868e8a11b634c3df82a0f3aa1b23f0cfaca801",
+      "created_at": 1794740850895
+    },
+    {
+      "tag": "0004_acoustic_moon_knight",
+      "hash": "257392c11bb3f6ae040c1645cc2b32c9402e503fbd5c8fabf767e169e55f2a75",
+      "created_at": 1796649045389
+    },
+    {
+      "tag": "0005_overjoyed_tombstone",
+      "hash": "073cba953507c6cbcf6d4c62f34e05df439e707b74e31f3d934c2d5a4b76239e",
+      "created_at": 1796650919017
+    },
+    {
+      "tag": "0006_credit_ledger",
+      "hash": "a60d128228db8fd633b39928524c221c55c76d6c854f2f68ce930bb5d5562756",
+      "created_at": 1796708741387
+    }
+  ],
+  "connectionTargetSha256": "469ee585027ce2c3e8364a4ad442820916d4c3e80912287374a303daad1c5b7c"
+}

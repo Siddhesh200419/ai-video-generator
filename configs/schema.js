@@ -8,6 +8,7 @@ import {
   jsonb,
   timestamp,
   index,
+  check,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -25,7 +26,7 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .default(sql`now()`),
-});
+}, (table) => [check("users_credits_nonnegative", sql`${table.credits} >= 0`)]);
 
 // ─── Video Data Table ─────────────────────────────────────────────────────────
 export const videoData = pgTable("video_data", {
@@ -80,4 +81,26 @@ export const videoData = pgTable("video_data", {
   // Composite index serves the dashboard query — filter by uid, order by
   // createdAt DESC — and still covers uid-only lookups via its leftmost prefix.
   index("video_data_uid_created_at_idx").on(table.uid, table.createdAt),
+  check("video_credits_cost_nonnegative", sql`${table.creditsCost} >= 0`),
+]);
+
+// Historical video IDs deliberately have no FK: deleting a video must not
+// delete or rewrite its financial history. User deletion requires reconciliation.
+export const creditLedger = pgTable("credit_ledger", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  amount: integer("amount").notNull(),
+  balanceAfter: integer("balance_after").notNull(),
+  reason: varchar("reason", { length: 50 }).notNull(),
+  videoId: uuid("video_id"),
+  operationKey: text("operation_key").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("credit_ledger_user_created_at_idx").on(table.userId, table.createdAt),
+  check("ledger_balance_nonnegative", sql`${table.balanceAfter} >= 0`),
+  check("ledger_reason_amount", sql`
+    (${table.reason} IN ('opening_balance', 'welcome_grant') AND ${table.amount} >= 0 AND ${table.videoId} IS NULL)
+    OR (${table.reason} = 'video_spend' AND ${table.amount} < 0 AND ${table.videoId} IS NOT NULL)
+    OR (${table.reason} = 'video_refund' AND ${table.amount} > 0 AND ${table.videoId} IS NOT NULL)
+  `),
 ]);

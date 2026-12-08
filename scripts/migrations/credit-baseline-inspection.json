@@ -1,0 +1,1082 @@
+{
+  "inspectedAt": "2026-12-08T06:19:30.185Z",
+  "matchesThrough0005": true,
+  "differences": [],
+  "target": {
+    "database": "neondb",
+    "schema": "public",
+    "ledger": null,
+    "tracking": "drizzle.__drizzle_migrations"
+  },
+  "trackingRows": [],
+  "trackingColumns": [
+    {
+      "column_name": "id",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "nextval('drizzle.__drizzle_migrations_id_seq'::regclass)"
+    },
+    {
+      "column_name": "hash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "column_name": "created_at",
+      "data_type": "bigint",
+      "is_nullable": "YES",
+      "column_default": null
+    }
+  ],
+  "trackingConstraints": [
+    {
+      "conname": "__drizzle_migrations_hash_not_null",
+      "contype": "n",
+      "definition": "NOT NULL hash"
+    },
+    {
+      "conname": "__drizzle_migrations_id_not_null",
+      "contype": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "conname": "__drizzle_migrations_pkey",
+      "contype": "p",
+      "definition": "PRIMARY KEY (id)"
+    }
+  ],
+  "counts": {
+    "users": 5,
+    "videos": 48,
+    "total_credits": "3",
+    "negative_balances": 0,
+    "negative_costs": 0,
+    "unrefunded_failed": 0,
+    "active_jobs": 0
+  },
+  "conflictingFunctions": [],
+  "migrations": [
+    {
+      "tag": "0000_ambitious_jack_murdock",
+      "hash": "3a755e035faee7837001d6490a6c17e3e92e59155e169387e9642233953bab7e",
+      "created_at": 1792802337670
+    },
+    {
+      "tag": "0001_typical_marvel_boy",
+      "hash": "d160e1059873313272461d586855ba5ac24be2d8e953c52fe638924c3d06cbae",
+      "created_at": 1794194780944
+    },
+    {
+      "tag": "0002_add_video_uid_created_at_index",
+      "hash": "64b5704f1d3dfa76cc87a4c2c6bbe1b4789927f80d8b064ae602a6abe1cc329e",
+      "created_at": 1794365905248
+    },
+    {
+      "tag": "0003_large_shaman",
+      "hash": "251d0e958ce0a9cb1fc27f9598868e8a11b634c3df82a0f3aa1b23f0cfaca801",
+      "created_at": 1794740850895
+    },
+    {
+      "tag": "0004_acoustic_moon_knight",
+      "hash": "257392c11bb3f6ae040c1645cc2b32c9402e503fbd5c8fabf767e169e55f2a75",
+      "created_at": 1796649045389
+    },
+    {
+      "tag": "0005_overjoyed_tombstone",
+      "hash": "073cba953507c6cbcf6d4c62f34e05df439e707b74e31f3d934c2d5a4b76239e",
+      "created_at": 1796650919017
+    },
+    {
+      "tag": "0006_credit_ledger",
+      "hash": "a60d128228db8fd633b39928524c221c55c76d6c854f2f68ce930bb5d5562756",
+      "created_at": 1796708741387
+    }
+  ],
+  "expected": {
+    "tables": [
+      {
+        "name": "users",
+        "relkind": "r",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "name": "video_data",
+        "relkind": "r",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      }
+    ],
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "now()"
+      },
+      {
+        "name": "credits",
+        "type": "integer",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "3"
+      },
+      {
+        "name": "email",
+        "type": "character varying(255)",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "firebase_uid",
+        "type": "character varying(255)",
+        "attnotnull": false,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "id",
+        "type": "uuid",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "gen_random_uuid()"
+      },
+      {
+        "name": "name",
+        "type": "character varying(255)",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "picture_url",
+        "type": "text",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "audio_url",
+        "type": "text",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "caption",
+        "type": "jsonb",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "caption_json",
+        "type": "jsonb",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "now()"
+      },
+      {
+        "name": "created_by",
+        "type": "character varying(255)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "credits_cost",
+        "type": "integer",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "0"
+      },
+      {
+        "name": "credits_refunded",
+        "type": "boolean",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "false"
+      },
+      {
+        "name": "current_step",
+        "type": "character varying(50)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "'queued'::character varying"
+      },
+      {
+        "name": "download_url",
+        "type": "text",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "error_message",
+        "type": "text",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "id",
+        "type": "uuid",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "gen_random_uuid()"
+      },
+      {
+        "name": "images",
+        "type": "jsonb",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "language",
+        "type": "character varying(50)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "'english'::character varying"
+      },
+      {
+        "name": "progress",
+        "type": "integer",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "0"
+      },
+      {
+        "name": "script",
+        "type": "text",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "status",
+        "type": "character varying(50)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "'pending'::character varying"
+      },
+      {
+        "name": "title",
+        "type": "character varying(255)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "topic",
+        "type": "text",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "uid",
+        "type": "uuid",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "video_style",
+        "type": "character varying(100)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "voice",
+        "type": "character varying(100)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      }
+    ],
+    "indexes": [
+      {
+        "name": "users_email_unique",
+        "definition": "CREATE UNIQUE INDEX users_email_unique ON public.users USING btree (email)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "users"
+      },
+      {
+        "name": "users_firebase_uid_unique",
+        "definition": "CREATE UNIQUE INDEX users_firebase_uid_unique ON public.users USING btree (firebase_uid)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "users"
+      },
+      {
+        "name": "users_pkey",
+        "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "users"
+      },
+      {
+        "name": "video_data_pkey",
+        "definition": "CREATE UNIQUE INDEX video_data_pkey ON public.video_data USING btree (id)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "video_data"
+      },
+      {
+        "name": "video_data_uid_created_at_idx",
+        "definition": "CREATE INDEX video_data_uid_created_at_idx ON public.video_data USING btree (uid, created_at)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "video_data"
+      }
+    ],
+    "policies": null,
+    "triggers": null,
+    "constraints": [
+      {
+        "name": "users_created_at_not_null",
+        "contype": "n",
+        "definition": "NOT NULL created_at",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_credits_not_null",
+        "contype": "n",
+        "definition": "NOT NULL credits",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_email_not_null",
+        "contype": "n",
+        "definition": "NOT NULL email",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_email_unique",
+        "contype": "u",
+        "definition": "UNIQUE (email)",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_firebase_uid_unique",
+        "contype": "u",
+        "definition": "UNIQUE (firebase_uid)",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_id_not_null",
+        "contype": "n",
+        "definition": "NOT NULL id",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_name_not_null",
+        "contype": "n",
+        "definition": "NOT NULL name",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_picture_url_not_null",
+        "contype": "n",
+        "definition": "NOT NULL picture_url",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_pkey",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_created_at_not_null",
+        "contype": "n",
+        "definition": "NOT NULL created_at",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_created_by_not_null",
+        "contype": "n",
+        "definition": "NOT NULL created_by",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_credits_cost_not_null",
+        "contype": "n",
+        "definition": "NOT NULL credits_cost",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_credits_refunded_not_null",
+        "contype": "n",
+        "definition": "NOT NULL credits_refunded",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_current_step_not_null",
+        "contype": "n",
+        "definition": "NOT NULL current_step",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_id_not_null",
+        "contype": "n",
+        "definition": "NOT NULL id",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_language_not_null",
+        "contype": "n",
+        "definition": "NOT NULL language",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_pkey",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_progress_not_null",
+        "contype": "n",
+        "definition": "NOT NULL progress",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_script_not_null",
+        "contype": "n",
+        "definition": "NOT NULL script",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_status_not_null",
+        "contype": "n",
+        "definition": "NOT NULL status",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_title_not_null",
+        "contype": "n",
+        "definition": "NOT NULL title",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_topic_not_null",
+        "contype": "n",
+        "definition": "NOT NULL topic",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_uid_not_null",
+        "contype": "n",
+        "definition": "NOT NULL uid",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_uid_users_id_fk",
+        "contype": "f",
+        "definition": "FOREIGN KEY (uid) REFERENCES users(id) ON DELETE CASCADE",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_video_style_not_null",
+        "contype": "n",
+        "definition": "NOT NULL video_style",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_voice_not_null",
+        "contype": "n",
+        "definition": "NOT NULL voice",
+        "table_name": "video_data",
+        "convalidated": true
+      }
+    ]
+  },
+  "actual": {
+    "tables": [
+      {
+        "name": "users",
+        "relkind": "r",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      },
+      {
+        "name": "video_data",
+        "relkind": "r",
+        "relrowsecurity": false,
+        "relforcerowsecurity": false
+      }
+    ],
+    "columns": [
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "now()"
+      },
+      {
+        "name": "credits",
+        "type": "integer",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "3"
+      },
+      {
+        "name": "email",
+        "type": "character varying(255)",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "firebase_uid",
+        "type": "character varying(255)",
+        "attnotnull": false,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "id",
+        "type": "uuid",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "gen_random_uuid()"
+      },
+      {
+        "name": "name",
+        "type": "character varying(255)",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "picture_url",
+        "type": "text",
+        "attnotnull": true,
+        "table_name": "users",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "audio_url",
+        "type": "text",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "caption",
+        "type": "jsonb",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "caption_json",
+        "type": "jsonb",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "now()"
+      },
+      {
+        "name": "created_by",
+        "type": "character varying(255)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "credits_cost",
+        "type": "integer",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "0"
+      },
+      {
+        "name": "credits_refunded",
+        "type": "boolean",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "false"
+      },
+      {
+        "name": "current_step",
+        "type": "character varying(50)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "'queued'::character varying"
+      },
+      {
+        "name": "download_url",
+        "type": "text",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "error_message",
+        "type": "text",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "id",
+        "type": "uuid",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "gen_random_uuid()"
+      },
+      {
+        "name": "images",
+        "type": "jsonb",
+        "attnotnull": false,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "language",
+        "type": "character varying(50)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "'english'::character varying"
+      },
+      {
+        "name": "progress",
+        "type": "integer",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "0"
+      },
+      {
+        "name": "script",
+        "type": "text",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "status",
+        "type": "character varying(50)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": "'pending'::character varying"
+      },
+      {
+        "name": "title",
+        "type": "character varying(255)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "topic",
+        "type": "text",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "uid",
+        "type": "uuid",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "video_style",
+        "type": "character varying(100)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      },
+      {
+        "name": "voice",
+        "type": "character varying(100)",
+        "attnotnull": true,
+        "table_name": "video_data",
+        "attidentity": "",
+        "attgenerated": "",
+        "default_value": null
+      }
+    ],
+    "indexes": [
+      {
+        "name": "users_email_unique",
+        "definition": "CREATE UNIQUE INDEX users_email_unique ON public.users USING btree (email)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "users"
+      },
+      {
+        "name": "users_firebase_uid_unique",
+        "definition": "CREATE UNIQUE INDEX users_firebase_uid_unique ON public.users USING btree (firebase_uid)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "users"
+      },
+      {
+        "name": "users_pkey",
+        "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "users"
+      },
+      {
+        "name": "video_data_pkey",
+        "definition": "CREATE UNIQUE INDEX video_data_pkey ON public.video_data USING btree (id)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "video_data"
+      },
+      {
+        "name": "video_data_uid_created_at_idx",
+        "definition": "CREATE INDEX video_data_uid_created_at_idx ON public.video_data USING btree (uid, created_at)",
+        "indisready": true,
+        "indisvalid": true,
+        "table_name": "video_data"
+      }
+    ],
+    "policies": null,
+    "triggers": null,
+    "constraints": [
+      {
+        "name": "users_created_at_not_null",
+        "contype": "n",
+        "definition": "NOT NULL created_at",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_credits_not_null",
+        "contype": "n",
+        "definition": "NOT NULL credits",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_email_not_null",
+        "contype": "n",
+        "definition": "NOT NULL email",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_email_unique",
+        "contype": "u",
+        "definition": "UNIQUE (email)",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_firebase_uid_unique",
+        "contype": "u",
+        "definition": "UNIQUE (firebase_uid)",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_id_not_null",
+        "contype": "n",
+        "definition": "NOT NULL id",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_name_not_null",
+        "contype": "n",
+        "definition": "NOT NULL name",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_picture_url_not_null",
+        "contype": "n",
+        "definition": "NOT NULL picture_url",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "users_pkey",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)",
+        "table_name": "users",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_created_at_not_null",
+        "contype": "n",
+        "definition": "NOT NULL created_at",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_created_by_not_null",
+        "contype": "n",
+        "definition": "NOT NULL created_by",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_credits_cost_not_null",
+        "contype": "n",
+        "definition": "NOT NULL credits_cost",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_credits_refunded_not_null",
+        "contype": "n",
+        "definition": "NOT NULL credits_refunded",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_current_step_not_null",
+        "contype": "n",
+        "definition": "NOT NULL current_step",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_id_not_null",
+        "contype": "n",
+        "definition": "NOT NULL id",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_language_not_null",
+        "contype": "n",
+        "definition": "NOT NULL language",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_pkey",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_progress_not_null",
+        "contype": "n",
+        "definition": "NOT NULL progress",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_script_not_null",
+        "contype": "n",
+        "definition": "NOT NULL script",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_status_not_null",
+        "contype": "n",
+        "definition": "NOT NULL status",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_title_not_null",
+        "contype": "n",
+        "definition": "NOT NULL title",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_topic_not_null",
+        "contype": "n",
+        "definition": "NOT NULL topic",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_uid_not_null",
+        "contype": "n",
+        "definition": "NOT NULL uid",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_uid_users_id_fk",
+        "contype": "f",
+        "definition": "FOREIGN KEY (uid) REFERENCES users(id) ON DELETE CASCADE",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_video_style_not_null",
+        "contype": "n",
+        "definition": "NOT NULL video_style",
+        "table_name": "video_data",
+        "convalidated": true
+      },
+      {
+        "name": "video_data_voice_not_null",
+        "contype": "n",
+        "definition": "NOT NULL voice",
+        "table_name": "video_data",
+        "convalidated": true
+      }
+    ]
+  }
+}
