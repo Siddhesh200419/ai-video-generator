@@ -22,7 +22,7 @@ import CreditNotice from "@/components/creation/CreditNotice";
 
 export default function ReviewStep() {
   const router = useRouter();
-  const { formData, updateFormData, resetFormData } = useCreationContext();
+  const { formData, updateFormData } = useCreationContext();
   const { user, credits, refreshCredits } = useAuthContext();
   const [loading, setLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -73,7 +73,7 @@ export default function ReviewStep() {
           topic: finalTopic,
           script: formData.script,
           videoStyle: formData.videoStyle,
-          caption: formData.caption,
+          caption: { ...formData.caption, filmGrain: Boolean(formData.filmGrain) },
           voice: formData.voice,
           language: formData.language || "english",
         }),
@@ -87,8 +87,7 @@ export default function ReviewStep() {
       const result = await resp.json();
       toast.success("Generation started!");
 
-      // Clear all fields from script to review now that generation has started
-      resetFormData();
+      // The progress page clears the draft after navigation.
 
       const recordId = result.recordId || result.video?.id;
       if (recordId) {
@@ -171,7 +170,7 @@ export default function ReviewStep() {
                 <div className="min-w-0">
                   <p className="font-semibold text-sm !mt-0">Voice</p>
                   <p className="text-muted-foreground text-sm mt-1 !mt-1 truncate">
-                    {formData.voice || "Nova"} · {formData.voiceSpeed || 1.0}x
+                    {formData.voice || "Not selected"} · {formData.voiceSpeed || 1.0}x
                   </p>
                 </div>
                 <button
@@ -207,8 +206,7 @@ export default function ReviewStep() {
                 <div className="min-w-0">
                   <p className="font-semibold text-sm !mt-0">Theme</p>
                   <p className="text-muted-foreground text-sm mt-1 !mt-1 truncate">
-                    {formData.videoStyle || "Cinematic"} ·{" "}
-                    {formData.mood || "Lo-fi"}
+                    {formData.videoStyle || "Not selected"}
                   </p>
                 </div>
                 <button

@@ -147,6 +147,12 @@ npx remotion lambda functions deploy     # deploy the render Lambda function
 npx remotion lambda sites create remotion/index.js --site-name=ai-youtube-video-gen
 ```
 
+After changing the video composition, caption styles, or fonts, rerun the
+`sites create` command above with the same site name. Deploying only Next.js
+does not update the renderer at `AWS_SERVE_URL`. Redeploy the application as
+well when changing generation prompts. Existing MP4s retain their original
+appearance; verify with a newly generated video.
+
 The last command prints a **Serve URL**. Set it as `AWS_SERVE_URL`:
 
 ```env

@@ -9,6 +9,10 @@ import {
   spring,
   Audio,
 } from "remotion";
+// Relative imports on purpose: the Remotion bundle only reads tsconfig paths,
+// and this project defines the "@/*" alias in jsconfig.json.
+import { resolveCaptionStyle } from "../../lib/captionStyles";
+import { CAPTION_FONT_FAMILIES, DEFAULT_FONT_FAMILY } from "../../remotion/fonts";
 
 function RemotionComposition({ videoData }) {
   const captions = videoData?.captionJson;
@@ -23,16 +27,16 @@ function RemotionComposition({ videoData }) {
   const totalDuration = captions?.[captions.length - 1]?.end * fps || 0;
   const framePerImage = totalDuration / imageList.length;
 
-  // Caption styling — driven by the user's selections (position, font, color).
-  // NOTE: Tailwind classes passed via `caption.style` do NOT apply inside the
-  // Remotion render because no CSS is imported in the Remotion bundle. So we
-  // honour the user choices with inline styles, which always render.
+  // Caption styling — WYSIWYG with the in-app preview. The selected style is
+  // looked up in the shared registry and applied as *inline* properties, since
+  // the Remotion bundle ships no CSS/Tailwind (class names are inert here). The
+  // colour and font the user picked override the style's own defaults,
+  // including gradient fills when an explicit color is selected.
   const captionConfig = videoData?.caption || {};
+  const captionRender = resolveCaptionStyle(captionConfig);
   const captionPosition = captionConfig.position || "bottom";
-  const captionColor = captionConfig.color || "#FFA500";
-  const captionFont = captionConfig.font
-    ? `${captionConfig.font}, Inter, system-ui, sans-serif`
-    : "Inter, system-ui, sans-serif";
+  const captionColor = captionRender.color;
+  const captionFont = CAPTION_FONT_FAMILIES[captionRender.fontFamily] || captionRender.fontFamily || DEFAULT_FONT_FAMILY;
 
   // Map the chosen position to vertical placement inside the 9:16 frame.
   const captionContainerStyle =
@@ -42,8 +46,8 @@ function RemotionComposition({ videoData }) {
       ? { justifyContent: "center" }
       : { justifyContent: "flex-end", paddingBottom: "12%" };
 
-  // Increase overlap to ensure no black frames appear
-  const overlap = Math.ceil(framePerImage * 0.5); // 50% overlap for smoother transitions
+  // Use a brief overlap so transitions do not obscure the narration beats.
+  const overlap = Math.max(1, Math.min(Math.round(fps * 0.25), Math.floor(framePerImage / 4))); // Brief dissolve keeps each visual beat readable
 
   // Premount each upcoming scene ~2s before it appears so Remotion starts
   // fetching/decoding its image early. Without this the <Img> delayRender
@@ -133,6 +137,14 @@ function RemotionComposition({ videoData }) {
           );
         })}
       </AbsoluteFill>
+      {captionConfig.filmGrain && (
+        <AbsoluteFill style={{ pointerEvents: "none", opacity: 0.08, mixBlendMode: "screen" }}>
+          <svg width="100%" height="100%">
+            <filter id="film-grain"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed={Math.floor(frame / 3) % 100} /></filter>
+            <rect width="100%" height="100%" filter="url(#film-grain)" />
+          </svg>
+        </AbsoluteFill>
+      )}
       <AbsoluteFill
         style={{
           ...captionContainerStyle,
@@ -143,14 +155,18 @@ function RemotionComposition({ videoData }) {
       >
         <h2
           style={{
+            ...captionRender,
             color: captionColor,
             fontFamily: captionFont,
-            fontSize: "48px",
-            fontWeight: "700",
-            textShadow: "2px 2px 8px rgba(0,0,0,0.7)",
+            fontSize: captionRender.fontSize || "52px",
+            fontWeight: captionRender.fontWeight || "700",
+            textShadow:
+              captionRender.textShadow || "2px 2px 10px rgba(0,0,0,0.75)",
             margin: 0,
             maxWidth: "90%",
-            lineHeight: 1.1,
+            lineHeight: 1.15,
+            display: "inline-block",
+            textAlign: "center",
           }}
         >
           {getCurrentCaption()}

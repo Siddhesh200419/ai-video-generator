@@ -2,6 +2,7 @@
 import React from "react";
 import Image from "next/image";
 import { Disc3, Play } from "lucide-react";
+import { resolveCaptionStyle } from "@/lib/captionStyles";
 import { useCreationContext } from "@/_context/CreationContext";
 
 const styleImages = {
@@ -17,6 +18,11 @@ const styleImages = {
   Comic: "/gta.jpg",
   "Minimal 3D": "/cartoon.jpeg",
 };
+
+const previewFont = (font) => ({
+  "Bricolage Grotesque": "var(--font-display)", Inter: "var(--font-inter)",
+  Outfit: "var(--font-outfit)", "JetBrains Mono": "var(--font-code)",
+}[font] || font);
 
 export default function LivePreview({ step = 1 }) {
   const { formData } = useCreationContext();
@@ -48,7 +54,7 @@ export default function LivePreview({ step = 1 }) {
 
         {/* LIVE badge */}
         <span className="font-medium rounded-full border border-white/30 bg-black/40 text-white text-[10px] tracking-wide absolute top-4 right-4 px-2.5 py-1">
-          LIVE
+          STYLE PREVIEW
         </span>
 
         {/* Center / Body text */}
@@ -91,20 +97,10 @@ export default function LivePreview({ step = 1 }) {
               : "bottom-12"
           }`}
         >
-          <div
-            className="font-bold text-center text-primary-foreground text-xl tracking-tight leading-tight drop-shadow-lg"
-            style={{ fontFamily: formData.caption?.font || undefined }}
-          >
-            <span
-              className={
-                formData.caption?.style ||
-                "text-yellow-400 font-extrabold uppercase"
-              }
-              style={{ color: formData.caption?.color || undefined }}
-            >
-              ONE TINY
-            </span>{" "}
-            <span>CHORUS</span>
+          <div className="text-center">
+            <span style={{ ...resolveCaptionStyle(formData.caption || {}), fontFamily: previewFont(resolveCaptionStyle(formData.caption || {}).fontFamily), fontSize: "22px", display: "inline-block" }}>
+              {formData.script?.split(/\s+/).filter(Boolean)[0] || "Preview"}
+            </span>
           </div>
         </div>
 

@@ -21,6 +21,7 @@ async function harness(options = {}) {
   const audioRequests = [];
   const storyboardRequests = [];
   const imageRequests = [];
+  const renderRequests = [];
   const attempts = new Map();
   const cache = new Map();
   const sleeps = [];
@@ -145,7 +146,7 @@ async function harness(options = {}) {
     "@/lib/ratelimit": { rateLimit: async () => null, clientIp: () => "127.0.0.1" },
     "@remotion/lambda/client": {
       getFunctions: async () => [{ functionName: "renderer" }],
-      renderMediaOnLambda: async () => { renders++; return { renderId: "render-1", bucketName: "renders" }; },
+      renderMediaOnLambda: async (request) => { renderRequests.push(request); renders++; return { renderId: "render-1", bucketName: "renders" }; },
       getRenderProgress: async () => {
         polls++;
         return options.renderProgress ? options.renderProgress(polls) : { done: true, outputFile: "https://assets.test/video.mp4" };
@@ -209,7 +210,7 @@ async function harness(options = {}) {
   };
   return {
     rows, users, sent, attempts, sleeps, cache, job, recovery, step, event, run, fail,
-    audioRequests, storyboardRequests, imageRequests, audioPost: audioRoute.namespace.POST,
+    audioRequests, storyboardRequests, imageRequests, renderRequests, audioPost: audioRoute.namespace.POST,
     post: route.namespace.POST, helpers: modules.get("@/lib/videoJobs").namespace,
     advance: (ms) => { now += ms; }, stats: () => ({ renders, polls }),
   };
@@ -233,7 +234,7 @@ test("pipeline and direct audio keep narration verbatim and apply the same voice
   assert.deepEqual(h.audioRequests[0], h.audioRequests[1]);
 });
 
-test("storyboard preserves literal input and FLUX receives the standalone prompt without style overrides", async () => {
+test("storyboard preserves literal input and FLUX receives the selected visual style on every request", async () => {
   const h = await harness();
   h.event.data.script = "A sign says $& near {style}.";
   h.event.data.topic = "A {script} story";
@@ -243,7 +244,9 @@ test("storyboard preserves literal input and FLUX receives the standalone prompt
   assert.equal(context.script, h.event.data.script);
   assert.equal(context.topic, h.event.data.topic);
   assert.equal(context.videoStyle, "Watercolor");
-  assert.equal(h.imageRequests[0].prompt, "Space");
+  assert.match(h.imageRequests[0].prompt, /Watercolor painting/);
+  assert.match(h.imageRequests[0].prompt, /Space/);
+  assert.doesNotMatch(h.imageRequests[0].prompt, /cinematic/i);
 });
 
 test("direct audio rejects empty and non-text scripts before synthesis", async () => {
@@ -438,4 +441,18 @@ test("recovery refunds charged jobs it expires", async () => {
   assert.equal(h.rows[0].status, "failed");
   assert.equal(h.rows[0].creditsRefunded, true);
   assert.equal(h.users[0].credits, 4);
+});
+
+
+test("selected caption settings reach the renderer unchanged", async () => {
+  const h = await harness();
+  const caption = { name: "Minimal clean", font: "Outfit", color: "#06b6d4", position: "top", filmGrain: true };
+  const accepted = await h.post({ json: async () => ({ ...h.rows[0], caption, videoStyle: "Anime", voice: "Puck" }) });
+  assert.equal(accepted.status, 200);
+  const dispatched = h.sent[0];
+  assert.deepEqual(dispatched.data.caption, caption);
+  await h.job.handler({ event: dispatched, step: h.step });
+  assert.deepEqual(h.renderRequests[0].inputProps.videoData.caption, caption);
+  assert.equal(h.audioRequests[0].generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Puck");
+  assert.match(h.imageRequests[0].prompt, /anime illustration/);
 });

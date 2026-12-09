@@ -1,6 +1,7 @@
 
 import {
   Inter,
+  Outfit,
   Bricolage_Grotesque,
   JetBrains_Mono,
 } from "next/font/google";
@@ -15,6 +16,7 @@ export const metadata = {
 };
 
 // Shared UI typography; video caption fonts remain controlled by the editor.
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
@@ -22,7 +24,7 @@ const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-cod
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <body className={`${inter.className} ${inter.variable} ${bricolage.variable} ${jetbrainsMono.variable}`}>
+      <body className={`${outfit.variable} ${inter.className} ${inter.variable} ${bricolage.variable} ${jetbrainsMono.variable}`}>
         <Provider>
           {children}
         </Provider>

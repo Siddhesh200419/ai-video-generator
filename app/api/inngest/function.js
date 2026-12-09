@@ -1,3 +1,4 @@
+import { buildImagePrompt } from "@/lib/imagePrompts";
 import { db } from "@/configs/db";
 import { videoData } from "@/configs/schema";
 import { GenerateImageScript } from "@/config/AiModel";
@@ -103,7 +104,7 @@ export const GenerateVideoData = inngest.createFunction(
   },
   { event: "generate-video-data" },
   async ({ event, step }) => {
-    const { script, topic, caption, videoStyle, voice, language, recordId } =
+    const { title, script, topic, caption, videoStyle, voice, language, recordId } =
       event?.data;
 
     // Live progress helper — the UI polls /api/video/[id] and mirrors whatever
@@ -210,7 +211,8 @@ export const GenerateVideoData = inngest.createFunction(
         const FINAL_PROMPT = `Create five sequential scene prompts, or four for an unusually short script.
 Use the supplied visual style consistently. Return JSON only.
 Video context: ${JSON.stringify({
-  videoStyle: videoStyle || "Cinematic",
+  title: title || "",
+  videoStyle,
   topic: topic || "",
   script,
 })}`;
@@ -255,13 +257,13 @@ Video context: ${JSON.stringify({
         // Order is preserved, so images[] stays scene-0, scene-1, ...
         const imageConcurrency = Math.max(
           1,
-          Number(process.env.IMAGE_CONCURRENCY) || 3
+          Number(process.env.IMAGE_CONCURRENCY) || 5
         );
         const images = await mapWithConcurrency(
           GenerateImagePrompts,
           imageConcurrency,
           async (element, i) => {
-            const rawPrompt = element?.imagePrompt || topic;
+            const rawPrompt = buildImagePrompt(element, videoStyle);
 
             console.log(
               `[generateImages] Generating image ${i + 1}/${GenerateImagePrompts.length} via FLUX...`,
@@ -400,12 +402,16 @@ Video context: ${JSON.stringify({
       if (Date.now() >= renderDeadline) {
         throw new NonRetriableError("Render deadline exceeded (15 minutes)");
       }
-      const services = await getFunctions({
-        region: "us-east-1",
-        compatibleOnly: true,
-      });
+      // const services = await getFunctions({
+      //   region: "us-east-1",
+      //   compatibleOnly: true,
+      // });
 
-      const functionName = services[0].functionName;
+      const functionName = process.env.AWS_FUNCTION_NAME;
+
+if (!functionName) {
+    throw new Error("AWS_FUNCTION_NAME is not configured");
+}
 
       const { renderId, bucketName } = await renderMediaOnLambda({
         region: "us-east-1",
