@@ -34,8 +34,9 @@ test("credit ledger PostgreSQL integration", async (t) => {
   const { createChargedVideo, failAndRefundVideoJobs } = module.namespace;
 
   // 0000 is an introspected baseline, commented out in the repository.
+  // 0006/0007 are applied in order below (0007 alters a table 0006 creates).
   const migrations = (await readdir(path.join(root, "drizzle"))).filter((name) => /^\d+.*\.sql$/.test(name)).sort();
-  for (const file of migrations.filter((name) => !name.startsWith("0006"))) {
+  for (const file of migrations.filter((name) => !name.startsWith("0006") && !name.startsWith("0007"))) {
     let source = await readFile(path.join(root, "drizzle", file), "utf8");
     if (file.startsWith("0000")) source = source.replace(/^\/\*$/m, "").replace(/^\*\/$/m, "");
     await pg.exec(source);
@@ -45,6 +46,7 @@ test("credit ledger PostgreSQL integration", async (t) => {
   )).rows[0];
   const oldUser = await insertUser(2);
   await pg.exec(await readFile(path.join(root, "drizzle/0006_credit_ledger.sql"), "utf8"));
+  await pg.exec(await readFile(path.join(root, "drizzle/0007_razorpay_payments.sql"), "utf8"));
   const balance = async (user) => (await pg.query("SELECT credits FROM users WHERE id = $1", [user.id])).rows[0].credits;
   const ledger = async (user) => (await pg.query("SELECT * FROM credit_ledger WHERE user_id = $1", [user.id])).rows;
   const fail = (video) => failAndRefundVideoJobs(sql`video_data.id = ${video.id}::uuid`, "Test failure");
