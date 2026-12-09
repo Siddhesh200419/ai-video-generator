@@ -52,7 +52,11 @@ async function harness(options = {}) {
   const context = vm.createContext({
     Date: Clock, Buffer, console: { log() {}, error() {} },
     setTimeout: (fn) => { fn(); },
-    process: { env: { CLOUDFLARE_ACCOUNT_ID: "test", CLOUDFLARE_API_TOKEN: "test" } },
+    process: { env: {
+      AWS_FUNCTION_NAME: "renderer",
+      CLOUDFLARE_ACCOUNT_ID: "test",
+      CLOUDFLARE_API_TOKEN: "test",
+    } },
   });
   const send = async (events) => {
     sent.push(...(Array.isArray(events) ? events : [events]));
