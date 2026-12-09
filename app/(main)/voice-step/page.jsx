@@ -12,12 +12,10 @@ import toast from "react-hot-toast";
 const voiceFilters = ["All", "Warm", "Deep", "Calm", "Energetic", "Dramatic"];
 
 const defaultVoices = [
-  { id: "Nova", name: "Nova", description: "Warm", category: "Warm" },
-  { id: "Atlas", name: "Atlas", description: "Deep", category: "Deep" },
-  { id: "River", name: "River", description: "Calm", category: "Calm" },
-  { id: "Sol", name: "Sol", description: "Energetic", category: "Energetic" },
-  { id: "Echo", name: "Echo", description: "Dramatic", category: "Dramatic" },
-  { id: "Luna", name: "Luna", description: "Warm & Gentle", category: "Warm" },
+  { id: "Kore", name: "Grizzled Detective", description: "Deep", category: "Deep" },
+  { id: "Puck", name: "Meditation Guide", description: "Calm", category: "Calm" },
+  { id: "Zephyr", name: "Late-Night DJ", description: "Warm", category: "Warm" },
+  { id: "Charon", name: "Hype Announcer", description: "Energetic", category: "Energetic" },
 ];
 
 export default function VoiceStep() {
@@ -75,6 +73,14 @@ export default function VoiceStep() {
     const cat = v.category || v.description || "";
     return cat.toLowerCase().includes(activeFilter.toLowerCase());
   });
+  const availableFilters = voiceFilters.filter(
+    (filter) =>
+      filter === "All" ||
+      voices.some((voice) => {
+        const category = voice.category || voice.description || "";
+        return category.toLowerCase().includes(filter.toLowerCase());
+      })
+  );
 
   return (
     <div className="bg-background text-foreground flex flex-col">
@@ -93,7 +99,7 @@ export default function VoiceStep() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {voiceFilters.map((filter) => (
+                {availableFilters.map((filter) => (
                   <button
                     key={filter}
                     type="button"
