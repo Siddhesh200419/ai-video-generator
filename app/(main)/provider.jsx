@@ -23,6 +23,7 @@ function DashboardProvider({ children }) {
       "/dashboard",
       "/my-videos",
       "/video-result",
+      "/billing",
     ].forEach((route) => router.prefetch(route));
   }, [router]);
 

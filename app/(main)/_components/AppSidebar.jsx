@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sidebar";
 import {
   CircleHelp,
+  Receipt,
   SquarePen,
   UserCircle,
   Video,
@@ -40,6 +41,12 @@ const MenuItems = [
     url: "/my-videos",
     matchUrls: ["/my-videos", "/dashboard"],
     icon: Video,
+  },
+  {
+    title: "Billing",
+    url: "/billing",
+    matchUrls: ["/billing"],
+    icon: Receipt,
   },
   {
     title: "Account",

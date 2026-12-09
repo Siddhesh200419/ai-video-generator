@@ -3,6 +3,7 @@
 import { useAuthContext } from "@/app/provider";
 import { CREDITS_PER_VIDEO, hasVideoCredit } from "@/lib/creditPolicy";
 import { CircleAlert, Coins, LoaderCircle, RefreshCw } from "lucide-react";
+import BuyCredits from "./BuyCredits";
 
 export default function CreditNotice() {
   const { credits, creditsError, refreshCredits } = useAuthContext();
@@ -50,31 +51,34 @@ export default function CreditNotice() {
   const hasCredit = hasVideoCredit(credits);
 
   return (
-    <div
-      role="status"
-      className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${
-        hasCredit
-          ? "border-border bg-card"
-          : "border-destructive/30 bg-destructive/5"
-      }`}
-    >
-      {hasCredit ? (
-        <Coins aria-hidden="true" className="size-5 shrink-0 text-primary" />
-      ) : (
-        <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-destructive" />
-      )}
-      <div className="min-w-0">
-        <p className={`m-0 text-sm font-semibold ${hasCredit ? "text-foreground" : "text-destructive"}`}>
-          {hasCredit
-            ? `${credits} ${credits === 1 ? "credit" : "credits"} available`
-            : "No credits left"}
-        </p>
-        <p className="m-0 text-xs leading-5 text-muted-foreground">
-          {hasCredit
-            ? `${CREDITS_PER_VIDEO} credit per video. Script generation is free.`
-            : `You need at least ${CREDITS_PER_VIDEO} credit to generate scripts or a video.`}
-        </p>
+    <div>
+      <div
+        role="status"
+        className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${
+          hasCredit
+            ? "border-border bg-card"
+            : "border-destructive/30 bg-destructive/5"
+        }`}
+      >
+        {hasCredit ? (
+          <Coins aria-hidden="true" className="size-5 shrink-0 text-primary" />
+        ) : (
+          <CircleAlert aria-hidden="true" className="size-5 shrink-0 text-destructive" />
+        )}
+        <div className="min-w-0">
+          <p className={`m-0 text-sm font-semibold ${hasCredit ? "text-foreground" : "text-destructive"}`}>
+            {hasCredit
+              ? `${credits} ${credits === 1 ? "credit" : "credits"} available`
+              : "No credits left"}
+          </p>
+          <p className="m-0 text-xs leading-5 text-muted-foreground">
+            {hasCredit
+              ? `${CREDITS_PER_VIDEO} credit per video. Script generation is free.`
+              : `Top up to keep generating. ${CREDITS_PER_VIDEO} credit per video.`}
+          </p>
+        </div>
       </div>
+      {!hasCredit && <BuyCredits />}
     </div>
   );
 }
