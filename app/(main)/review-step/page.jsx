@@ -1,16 +1,8 @@
 "use client";
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  ArrowRight,
-  Loader2,
-  Maximize,
-  Pause,
-  Play,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
+import LivePreview from "@/components/creation/LivePreview";
 import { StepNav } from "@/components/creation/StepNav";
 import { useCreationContext } from "@/_context/CreationContext";
 import { useAuthContext } from "@/app/provider";
@@ -25,9 +17,6 @@ export default function ReviewStep() {
   const { formData, updateFormData } = useCreationContext();
   const { user, credits, refreshCredits } = useAuthContext();
   const [loading, setLoading] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
-  const [progress, setProgress] = useState(0);
 
   const scriptWords = formData.script
     ? formData.script.split(/\s+/).filter(Boolean).length
@@ -285,62 +274,7 @@ export default function ReviewStep() {
           </div>
         </section>
 
-        {/* Right Preview */}
-        <aside className="flex sticky top-6 flex-col items-center gap-4 h-fit">
-          <div className="rounded-2xl bg-muted border border-border flex p-4 flex-col justify-end w-full max-w-[320px] aspect-[9/16] relative overflow-hidden shadow-lg">
-            <div className="flex justify-center items-center flex-1">
-              <button
-                type="button"
-                aria-label="Play preview"
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="rounded-full bg-primary text-primary-foreground flex justify-center items-center size-14 hover:scale-105 transition-transform"
-              >
-                {isPlaying ? (
-                  <Pause className="size-6" />
-                ) : (
-                  <Play className="size-6 ml-0.5" />
-                )}
-              </button>
-            </div>
-
-            <div className="rounded-lg bg-card/90 flex p-3 flex-col gap-3 backdrop-blur-sm">
-              <input
-                type="range"
-                min="0"
-                max="30"
-                value={progress}
-                onChange={(e) => setProgress(Number(e.target.value))}
-                className="accent-primary w-full"
-              />
-              <div className="text-muted-foreground text-xs flex justify-between items-center">
-                <span>00:{progress.toString().padStart(2, "0")}</span>
-                <span>00:30</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <button
-                  type="button"
-                  aria-label="Toggle volume"
-                  onClick={() => setIsMuted(!isMuted)}
-                  className="text-foreground"
-                >
-                  {isMuted ? (
-                    <VolumeX className="size-4" />
-                  ) : (
-                    <Volume2 className="size-4" />
-                  )}
-                </button>
-                <button
-                  type="button"
-                  aria-label="Toggle fullscreen"
-                  className="text-foreground"
-                >
-                  <Maximize className="size-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-          <div className="text-muted-foreground text-xs">9:16 preview</div>
-        </aside>
+        <LivePreview />
       </main>
     </div>
   );

@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Check, Loader2, LoaderCircle, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import LivePreview from "@/components/creation/LivePreview";
 import { Progress } from "@/components/ui/progress";
 import { triggerConfetti } from "@/lib/confetti";
 import { useCreationContext } from "@/_context/CreationContext";
@@ -70,11 +71,6 @@ function GenerationProgressContent() {
   const currentStepLabel =
     PIPELINE_STEPS.find((s) => s.key === videoData?.currentStep)?.label ||
     "Queued";
-
-  const displayTitle =
-    videoData?.title && videoData?.title !== "w" && videoData?.title !== "W"
-      ? videoData.title
-      : videoData?.topic || "ONE TINY";
 
   return (
     <div className="bg-background text-foreground min-h-screen w-full">
@@ -162,36 +158,8 @@ function GenerationProgressContent() {
 
             {/* Right 9:16 visual container */}
             <div className="flex flex-col items-center gap-6">
-              <div className="shadow-xl rounded-2xl bg-foreground border border-border relative w-72 sm:w-96 aspect-[9/16] overflow-hidden">
-                <div className="bg-foreground absolute inset-0" />
-                <div className="font-semibold rounded-md bg-accent text-accent-foreground text-xs tracking-wide flex absolute top-5 left-5 px-3 py-1.5 items-center gap-2">
-                  <span className="rounded-full bg-accent-foreground size-2" />
-                  LIVE
-                </div>
-                <div className="-translate-y-1/2 flex absolute inset-x-0 top-1/2 justify-center items-center">
-                  <div className="rounded-full bg-muted-foreground/10 border-8 border-muted-foreground/30 flex relative justify-center items-center size-56">
-                    <div className="rounded-full bg-foreground border-4 border-muted-foreground/40 flex justify-center items-center size-40">
-                      <div className="rounded-full bg-primary size-8 animate-pulse" />
-                    </div>
-                    <div className="rotate-32 origin-bottom rounded-full bg-muted-foreground/70 absolute -top-[1rem] -right-[2.5rem] w-2 h-28" />
-                    <div className="rounded-full bg-primary absolute -top-[1.75rem] -right-[3.25rem] size-5" />
-                  </div>
-                </div>
-                <div className="bg-primary/20 absolute inset-x-0 bottom-0 h-2/3" />
-                <div className="flex absolute inset-x-8 bottom-12 flex-col gap-3">
-                  <span className="font-semibold animate-pulse bg-foreground/80 text-primary text-xl sm:text-2xl tracking-[0.16em] px-3 py-1 w-fit">
-                    {((videoData?.title && videoData?.title !== "w" && videoData?.title !== "W") ? videoData.title : (videoData?.topic || "ONE TINY")).substring(0, 15).toUpperCase()}
-                  </span>
-                  <span className="font-semibold animate-pulse bg-foreground/80 text-primary text-xl sm:text-2xl tracking-[0.16em] px-3 py-1 w-fit">
-                    CHORUS
-                  </span>
-                </div>
-                <div className="bg-primary absolute inset-x-0 bottom-0 h-1">
-                  <div
-                    className="bg-primary-foreground/70 h-full transition-all duration-500"
-                    style={{ width: `${percent}%` }}
-                  />
-                </div>
+              <div className="w-72 sm:w-96">
+                <LivePreview data={videoData} loading={!videoData} />
               </div>
 
               <div className="flex flex-col gap-4 w-72 sm:w-96">
