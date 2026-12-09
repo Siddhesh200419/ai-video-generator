@@ -93,14 +93,45 @@ export const creditLedger = pgTable("credit_ledger", {
   balanceAfter: integer("balance_after").notNull(),
   reason: varchar("reason", { length: 50 }).notNull(),
   videoId: uuid("video_id"),
+  // Links a purchase grant to the payments row that funded it (null for
+  // opening/welcome/spend/refund rows).
+  paymentId: uuid("payment_id"),
   operationKey: text("operation_key").notNull().unique(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("credit_ledger_user_created_at_idx").on(table.userId, table.createdAt),
   check("ledger_balance_nonnegative", sql`${table.balanceAfter} >= 0`),
   check("ledger_reason_amount", sql`
-    (${table.reason} IN ('opening_balance', 'welcome_grant') AND ${table.amount} >= 0 AND ${table.videoId} IS NULL)
+    (${table.reason} IN ('opening_balance', 'welcome_grant', 'purchase') AND ${table.amount} >= 0 AND ${table.videoId} IS NULL)
     OR (${table.reason} = 'video_spend' AND ${table.amount} < 0 AND ${table.videoId} IS NOT NULL)
     OR (${table.reason} = 'video_refund' AND ${table.amount} > 0 AND ${table.videoId} IS NOT NULL)
   `),
+]);
+
+// ─── Payments Table ───────────────────────────────────────────────────────────
+// Source of truth for money received. One row per Razorpay order, created at
+// checkout (status 'created') and completed by the signature-verified webhook
+// (status 'paid'). `providerOrderId`/`providerPaymentId` are the provider's
+// identifiers and double as the idempotency keys for order + payment capture.
+export const payments = pgTable("payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+  provider: varchar("provider", { length: 50 }).notNull().default("razorpay"),
+  providerOrderId: varchar("provider_order_id", { length: 255 }).notNull().unique(),
+  // Null until the webhook captures the payment; unique when present so a
+  // replayed capture maps to exactly one row (multiple NULLs are allowed).
+  providerPaymentId: varchar("provider_payment_id", { length: 255 }).unique(),
+  packId: varchar("pack_id", { length: 100 }).notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  currency: varchar("currency", { length: 10 }).notNull().default("INR"),
+  creditsGranted: integer("credits_granted").notNull(),
+  // 'created' | 'paid' | 'failed'
+  status: varchar("status", { length: 50 }).notNull().default("created"),
+  rawEvent: jsonb("raw_event"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("payments_user_created_at_idx").on(table.userId, table.createdAt),
+  check("payments_amount_nonnegative", sql`${table.amountMinor} >= 0`),
+  check("payments_credits_positive", sql`${table.creditsGranted} > 0`),
 ]);
