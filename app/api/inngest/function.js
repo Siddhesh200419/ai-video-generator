@@ -257,7 +257,7 @@ Video context: ${JSON.stringify({
         // Order is preserved, so images[] stays scene-0, scene-1, ...
         const imageConcurrency = Math.max(
           1,
-          Number(process.env.IMAGE_CONCURRENCY) || 5
+          Number(process.env.IMAGE_CONCURRENCY) || 3
         );
         const images = await mapWithConcurrency(
           GenerateImagePrompts,
