@@ -13,7 +13,7 @@ export function useCreditBalance(userId) {
     const identity = auth.currentUser;
     if (!userId || !identity) return;
     try {
-      const response = await authedFetch("/api/credits", { cache: "no-store" });
+      const response = await authedFetch("/api/v1/users/me/credits", { cache: "no-store" });
       if (!response.ok) throw new Error("Balance unavailable");
       const data = await response.json();
       if (!Number.isInteger(data.credits)) throw new Error("Invalid balance");

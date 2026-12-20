@@ -37,7 +37,7 @@ export default function BuyCredits() {
     completed.current = false;
     try {
       // Price is set server-side; the response is the authoritative order.
-      const response = await authedFetch("/api/payments/checkout", {
+      const response = await authedFetch("/api/v1/payments/checkout", {
         method: "POST",
         body: JSON.stringify({ packId: pack.id }),
       });
@@ -59,7 +59,7 @@ export default function BuyCredits() {
         handler: async (rzpResponse) => {
           completed.current = true;
           try {
-            const verify = await authedFetch("/api/payments/verify", {
+            const verify = await authedFetch("/api/v1/payments/verify", {
               method: "POST",
               body: JSON.stringify({
                 razorpay_order_id: rzpResponse.razorpay_order_id,

@@ -59,7 +59,7 @@ function PaymentList() {
     setLoading(true);
     setError(false);
     try {
-      const response = await authedFetch("/api/payments", { cache: "no-store" });
+      const response = await authedFetch("/api/v1/payments", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to load payments");
       const data = await response.json();
       setPaymentList(Array.isArray(data?.payments) ? data.payments : []);
