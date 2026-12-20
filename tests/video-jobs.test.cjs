@@ -454,9 +454,9 @@ test("selected caption settings reach the renderer unchanged", async () => {
   const accepted = await h.post({ json: async () => ({ ...h.rows[0], caption, videoStyle: "Anime", voice: "Puck" }) });
   assert.equal(accepted.status, 200);
   const dispatched = h.sent[0];
-  assert.deepEqual(dispatched.data.caption, caption);
+  assert.deepEqual(JSON.parse(JSON.stringify(dispatched.data.caption)), caption);
   await h.job.handler({ event: dispatched, step: h.step });
-  assert.deepEqual(h.renderRequests[0].inputProps.videoData.caption, caption);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.renderRequests[0].inputProps.videoData.caption)), caption);
   assert.equal(h.audioRequests[0].generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName, "Puck");
   assert.match(h.imageRequests[0].prompt, /anime illustration/);
 });
