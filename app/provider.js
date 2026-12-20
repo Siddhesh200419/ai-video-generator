@@ -21,7 +21,7 @@ function Provider({ children }) {
           // Provision/refresh the user with their verified Firebase ID token.
           // The server derives email + identity from the token, never the body.
           const token = await firebaseUser.getIdToken();
-          const resp = await fetch("/api/user", {
+          const resp = await fetch("/api/v1/users/me", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

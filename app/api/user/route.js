@@ -2,8 +2,86 @@
 import { users } from "@/configs/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { verifyIdToken, authErrorResponse } from "@/lib/auth";
+import { requireUser, verifyIdToken, authErrorResponse } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
+import {
+  getAccountSummary,
+  toPublicProfile,
+  validateDisplayName,
+} from "@/lib/account";
+
+// GET /api/user
+// Returns the authenticated caller's public profile, video stats, breakdowns,
+// and recent credit-ledger activity.
+export async function GET(req) {
+  let user;
+  try {
+    user = await requireUser(req);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+
+  const limited = await rateLimit(user.id, "read");
+  if (limited) return limited;
+
+  try {
+    const summary = await getAccountSummary(user.id);
+    return NextResponse.json(
+      { profile: toPublicProfile(user), ...summary },
+      { headers: { "Cache-Control": "private, no-store" } },
+    );
+  } catch (error) {
+    console.error("[GET /api/user] Error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
+  }
+}
+
+// PATCH /api/user
+// Lets the authenticated caller update their display name.
+export async function PATCH(req) {
+  let user;
+  try {
+    user = await requireUser(req);
+  } catch (error) {
+    return authErrorResponse(error);
+  }
+
+  const limited = await rateLimit(user.id, "read");
+  if (limited) return limited;
+
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const validation = validateDisplayName(body?.name);
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: 400 });
+  }
+
+  try {
+    const [updated] = await db
+      .update(users)
+      .set({ name: validation.name })
+      .where(eq(users.id, user.id))
+      .returning();
+
+    return NextResponse.json(toPublicProfile(updated), {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  } catch (error) {
+    console.error("[PATCH /api/user] Error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
+  }
+}
 
 // POST /api/user
 // Provisions/refreshes the caller using their VERIFIED Firebase ID token.
@@ -45,7 +123,7 @@ export async function POST(req) {
 
     if (existing) {
       const updates = {};
-      if (name && name !== existing.name) updates.name = name;
+      if (!existing.name?.trim() && name) updates.name = name;
       if (pictureURL && pictureURL !== existing.pictureURL)
         updates.pictureURL = pictureURL;
       if (Object.keys(updates).length > 0) {

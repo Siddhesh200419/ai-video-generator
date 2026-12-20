@@ -1,9 +1,10 @@
 "use client";
 import React, { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
-import { LogOut } from "lucide-react";
+import { LogOut, UserCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { auth } from "@/config/firebaseConfig";
 
@@ -61,6 +62,14 @@ function UserMenu({ user }) {
               </p>
             </div>
             <div className="bg-border my-1 h-px" />
+            <Link
+              href="/account"
+              onClick={() => setOpen(false)}
+              className="rounded-md text-sm flex w-full items-center gap-2 px-2.5 py-2 hover:bg-accent hover:text-accent-foreground transition-colors"
+            >
+              <UserCircle className="size-4" />
+              Account
+            </Link>
             <button
               type="button"
               onClick={handleLogout}

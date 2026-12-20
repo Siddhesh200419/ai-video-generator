@@ -50,7 +50,7 @@ const MenuItems = [
   },
   {
     title: "Account",
-    url: "#",
+    url: "/account",
     matchUrls: ["/account"],
     icon: UserCircle,
   },
