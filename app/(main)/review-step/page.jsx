@@ -159,7 +159,7 @@ export default function ReviewStep() {
                 <div className="min-w-0">
                   <p className="font-semibold text-sm !mt-0">Voice</p>
                   <p className="text-muted-foreground text-sm mt-1 !mt-1 truncate">
-                    {formData.voice || "Not selected"} · {formData.voiceSpeed || 1.0}x
+                    {formData.voice || "Not selected"}
                   </p>
                 </div>
                 <button

@@ -28,8 +28,6 @@ const themes = [
   { name: "Minimal 3D", image: "/cartoon.jpeg", icon: Box, bg: "bg-muted", iconColor: "text-muted-foreground" },
 ];
 
-const moods = ["None", "Lo-fi", "Pulse", "Dreamy", "Tense"];
-
 export default function ThemeStep() {
   const router = useRouter();
   const { formData, updateFormData } = useCreationContext();
@@ -46,7 +44,7 @@ export default function ThemeStep() {
                 Choose the world your idea lives in.
               </h1>
               <p className="text-muted-foreground text-sm !mt-1">
-                Select visual style and ambient soundscape for your video.
+                Select the visual style for your video.
               </p>
             </div>
 
@@ -86,30 +84,6 @@ export default function ThemeStep() {
                 );
               })}
             </div>
-
-            {/* Set the mood */}
-            {/* <div className="mt-8 pt-6 border-t border-border">
-              <h2 className="font-semibold text-base mb-3 !mb-3">Set the mood</h2>
-              <div className="flex flex-wrap items-center gap-2.5">
-                {moods.map((mood) => {
-                  const isSelected = formData.mood === mood;
-                  return (
-                    <button
-                      key={mood}
-                      type="button"
-                      onClick={() => updateFormData("mood", mood)}
-                      className={`font-medium rounded-md text-sm px-4 py-2 transition-all border ${
-                        isSelected
-                          ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                          : "bg-card text-foreground border-border hover:border-primary/50"
-                      }`}
-                    >
-                      {mood}
-                    </button>
-                  );
-                })}
-              </div>
-            </div> */}
           </div>
 
           {/* Navigation Bar */}

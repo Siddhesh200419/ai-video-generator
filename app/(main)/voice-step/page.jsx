@@ -124,49 +124,56 @@ export default function VoiceStep() {
                   const isSelected =
                     formData.voice === voice.name || formData.voice === voice.id;
                   return (
-                    <button
+                    <div
                       key={voice.id}
-                      type="button"
-                      onClick={() => updateFormData("voice", voice.id || voice.name)}
-                      className={`text-left rounded-xl border p-4 transition-colors flex flex-col justify-between gap-4 ${
+                      className={`rounded-xl border transition-colors flex items-start gap-3 p-4 ${
                         isSelected
                           ? "border-primary bg-accent"
                           : "border-border bg-background/40 hover:bg-muted"
                       }`}
                     >
-                      <div className="flex justify-between items-center w-full">
+                      <button
+                        type="button"
+                        aria-pressed={isSelected}
+                        onClick={() => updateFormData("voice", voice.id || voice.name)}
+                        className="min-w-0 flex-1 text-left flex flex-col gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md"
+                      >
                         <div>
-                          <div className="font-semibold text-base">
+                          <div className="font-semibold text-base truncate">
                             {voice.name || voice.id}
                           </div>
-                          <div className="text-muted-foreground text-sm mt-0.5">
+                          <div className="text-muted-foreground text-sm mt-0.5 truncate">
                             {voice.description || "Narrator"}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          aria-label={`Play ${voice.name || voice.id}`}
-                          onClick={(e) => handlePreview(e, voice)}
-                          className="rounded-full bg-secondary text-secondary-foreground flex justify-center items-center size-9 hover:bg-primary hover:text-primary-foreground transition-colors shrink-0"
-                        >
-                          {previewingVoice === voice.id ? (
-                            <Pause className="size-4" />
-                          ) : (
-                            <Play className="size-4" />
-                          )}
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <span className="rounded-full bg-primary w-1 h-2" />
-                        <span className="rounded-full bg-primary w-1 h-3" />
-                        <span className="rounded-full bg-primary w-1 h-5" />
-                        <span className="rounded-full bg-primary w-1 h-3" />
-                        <span className="rounded-full bg-primary w-1 h-4" />
-                        <span className="rounded-full bg-primary w-1 h-2" />
-                        <span className="rounded-full bg-primary w-1 h-5" />
-                        <span className="rounded-full bg-primary w-1 h-3" />
-                      </div>
-                    </button>
+                        <div className="flex items-center gap-1" aria-hidden="true">
+                          <span className="rounded-full bg-primary w-1 h-2" />
+                          <span className="rounded-full bg-primary w-1 h-3" />
+                          <span className="rounded-full bg-primary w-1 h-5" />
+                          <span className="rounded-full bg-primary w-1 h-3" />
+                          <span className="rounded-full bg-primary w-1 h-4" />
+                          <span className="rounded-full bg-primary w-1 h-2" />
+                          <span className="rounded-full bg-primary w-1 h-5" />
+                          <span className="rounded-full bg-primary w-1 h-3" />
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={
+                          previewingVoice === voice.id
+                            ? `Pause ${voice.name || voice.id} preview`
+                            : `Play ${voice.name || voice.id} preview`
+                        }
+                        onClick={(e) => handlePreview(e, voice)}
+                        className="rounded-full bg-secondary text-secondary-foreground flex justify-center items-center size-9 hover:bg-primary hover:text-primary-foreground transition-colors shrink-0 mt-1"
+                      >
+                        {previewingVoice === voice.id ? (
+                          <Pause className="size-4" />
+                        ) : (
+                          <Play className="size-4" />
+                        )}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
