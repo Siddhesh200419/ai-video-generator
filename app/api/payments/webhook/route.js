@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fulfilPayment } from "@/lib/payments";
+import { fulfilPayment, markPaymentFailed } from "@/lib/payments";
 import { verifyRazorpaySignature } from "@/lib/razorpay";
 
 // Razorpay calls this on payment events. It is a reliability backstop for the
@@ -25,21 +25,37 @@ export async function POST(req) {
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
+  const eventType = event?.event;
   const entity = event?.payload?.payment?.entity;
   const orderId = entity?.order_id;
   const providerPaymentId = entity?.id;
 
-  // Not a captured-payment event (or missing identifiers): acknowledge so
-  // Razorpay stops retrying, but do nothing.
-  if (!orderId || !providerPaymentId) {
+  // Acknowledge unrelated events without touching balances.
+  if (!orderId) {
     return NextResponse.json({ received: true });
   }
 
   try {
+    if (eventType === "payment.failed") {
+      await markPaymentFailed({ orderId, rawEvent: event });
+      return NextResponse.json({ received: true });
+    }
+
+    // Only captured payments may grant credits — never payment.authorized or
+    // payment.failed, both of which also carry order_id and id.
+    if (
+      eventType !== "payment.captured" ||
+      entity?.status !== "captured" ||
+      !providerPaymentId
+    ) {
+      return NextResponse.json({ received: true });
+    }
+
     const result = await fulfilPayment({
       orderId,
       providerPaymentId,
       expectedAmount: entity.amount,
+      expectedCurrency: entity.currency ?? null,
       rawEvent: event,
     });
 
@@ -48,6 +64,10 @@ export async function POST(req) {
     } else if (result.status === "amount_mismatch") {
       console.error(
         `[payments/webhook] Amount mismatch for order ${orderId}: expected ${result.payment.amountMinor}, got ${entity.amount}`,
+      );
+    } else if (result.status === "currency_mismatch") {
+      console.error(
+        `[payments/webhook] Currency mismatch for order ${orderId}: expected ${result.payment.currency}, got ${entity.currency}`,
       );
     }
 

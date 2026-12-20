@@ -5,10 +5,12 @@ import { NextResponse } from "next/server";
 import { requireUser, verifyIdToken, authErrorResponse } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
 import {
+  DISPLAY_NAME_MAX_LENGTH,
   getAccountSummary,
   toPublicProfile,
   validateDisplayName,
 } from "@/lib/account";
+import { sanitizePictureURL } from "@/lib/validation";
 
 // GET /api/user
 // Returns the authenticated caller's public profile, video stats, breakdowns,
@@ -107,12 +109,15 @@ export async function POST(req) {
       );
     }
 
-    const name =
+    const rawName =
       typeof body?.name === "string" && body.name.trim()
-        ? body.name.trim()
-        : email.split("@")[0];
-    const pictureURL =
-      typeof body?.pictureURL === "string" ? body.pictureURL : "";
+        ? body.name.trim().slice(0, DISPLAY_NAME_MAX_LENGTH)
+        : email.split("@")[0].slice(0, DISPLAY_NAME_MAX_LENGTH);
+    const nameCheck = validateDisplayName(rawName);
+    const name = nameCheck.ok
+      ? nameCheck.name
+      : email.split("@")[0].slice(0, DISPLAY_NAME_MAX_LENGTH);
+    const pictureURL = sanitizePictureURL(body?.pictureURL);
 
     // Fast path: row already linked to this Firebase identity.
     const [existing] = await db
@@ -132,10 +137,10 @@ export async function POST(req) {
           .set(updates)
           .where(eq(users.id, existing.id))
           .returning();
-        return NextResponse.json(updated);
+        return NextResponse.json(toPublicProfile(updated));
       }
       // Return existing user (includes current credits balance)
-      return NextResponse.json(existing);
+      return NextResponse.json(toPublicProfile(existing));
     }
 
     // Backfill the UID onto a pre-existing email-keyed row so older accounts
@@ -152,11 +157,11 @@ export async function POST(req) {
         .set({
           firebaseUid: identity.uid,
           name,
-          pictureURL: pictureURL || byEmail.pictureURL,
+          pictureURL: pictureURL || sanitizePictureURL(byEmail.pictureURL),
         })
         .where(eq(users.id, byEmail.id))
         .returning();
-      return NextResponse.json(updated);
+      return NextResponse.json(toPublicProfile(updated));
     }
 
     // Brand-new account: 3 free credits.
@@ -171,7 +176,7 @@ export async function POST(req) {
       })
       .returning();
 
-    return NextResponse.json(newUser);
+    return NextResponse.json(toPublicProfile(newUser));
   } catch (error) {
     console.error("[POST /api/user] Error:", error);
     return NextResponse.json(

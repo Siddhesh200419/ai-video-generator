@@ -8,6 +8,12 @@ import {
   MAX_TITLE_CHARACTERS,
   MAX_TOPIC_CHARACTERS,
 } from "@/lib/scriptInputLimits";
+import {
+  sanitizeCaption,
+  validateScriptText,
+  validateVideoStyle,
+  validateVoice,
+} from "@/lib/validation";
 
 export async function POST(req) {
   let user;
@@ -22,13 +28,15 @@ export async function POST(req) {
 
   try {
     const body = await req.json();
-    let { title, topic, script, videoStyle, caption, voice, language } = body;
+    let { title, topic, script, videoStyle, caption, voice, language } = body || {};
 
     // Sanitize title so single-letter artifacts like 'w' never persist
-    if (!title || title.trim() === "w" || title.trim() === "W") {
-      title = (typeof topic === "string" && topic.trim()) ? topic.trim() : "Untitled Short";
+    const rawTitle = typeof title === "string" ? title.trim() : "";
+    const rawTopic = typeof topic === "string" ? topic.trim() : "";
+    if (!rawTitle || rawTitle === "w" || rawTitle === "W") {
+      title = rawTopic || "Untitled Short";
     } else {
-      title = title.trim();
+      title = rawTitle;
     }
 
     const resolvedLanguage =
@@ -38,7 +46,7 @@ export async function POST(req) {
 
     // 1. Validate required fields BEFORE charging, so a malformed request never
     //    costs the user a credit.
-    if (!title || !topic || !script || !videoStyle || !voice) {
+    if (!title || !rawTopic || !script || !videoStyle || !voice) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -49,17 +57,43 @@ export async function POST(req) {
       );
     }
 
-    if (typeof topic !== "string" || topic.length > MAX_TOPIC_CHARACTERS) {
+    if (rawTopic.length > MAX_TOPIC_CHARACTERS) {
       return NextResponse.json(
         { error: `Topic must be ${MAX_TOPIC_CHARACTERS} characters or fewer.` },
         { status: 400 },
       );
     }
 
+    const scriptCheck = validateScriptText(script);
+    if (!scriptCheck.ok) {
+      return NextResponse.json({ error: scriptCheck.error }, { status: 400 });
+    }
+
+    const styleCheck = validateVideoStyle(videoStyle);
+    if (!styleCheck.ok) {
+      return NextResponse.json({ error: styleCheck.error }, { status: 400 });
+    }
+
+    const voiceCheck = validateVoice(voice);
+    if (!voiceCheck.ok) {
+      return NextResponse.json({ error: voiceCheck.error }, { status: 400 });
+    }
+
+    const captionCheck = sanitizeCaption(caption);
+    if (!captionCheck.ok) {
+      return NextResponse.json({ error: captionCheck.error }, { status: 400 });
+    }
+
     // Debit, pending outbox row, and ledger entry are one database statement.
     // Any insert/ledger failure rolls back the debit automatically.
     const newVideo = await createChargedVideo(user, {
-      title, topic, script, videoStyle, caption, voice, language: resolvedLanguage,
+      title,
+      topic: rawTopic,
+      script: scriptCheck.value,
+      videoStyle: styleCheck.value,
+      caption: captionCheck.value,
+      voice: voiceCheck.value,
+      language: resolvedLanguage,
     });
     if (!newVideo) {
       return NextResponse.json(

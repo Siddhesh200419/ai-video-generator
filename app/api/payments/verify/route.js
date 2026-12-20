@@ -40,12 +40,16 @@ export async function POST(req) {
     if (payment?.status !== "captured") {
       return NextResponse.json({ status: "pending" }, { status: 202 });
     }
+    if (payment?.order_id && payment.order_id !== orderId) {
+      return NextResponse.json({ error: "Order mismatch" }, { status: 409 });
+    }
 
-    // 3. Fulfil idempotently. Ownership + amount are enforced inside.
+    // 3. Fulfil idempotently. Ownership, amount, and currency are enforced inside.
     const result = await fulfilPayment({
       orderId,
       providerPaymentId: paymentId,
       expectedAmount: payment.amount,
+      expectedCurrency: payment.currency ?? null,
       expectedUserId: user.id,
     });
 
@@ -54,6 +58,9 @@ export async function POST(req) {
     }
     if (result.status === "amount_mismatch") {
       return NextResponse.json({ error: "Payment amount mismatch" }, { status: 409 });
+    }
+    if (result.status === "currency_mismatch") {
+      return NextResponse.json({ error: "Payment currency mismatch" }, { status: 409 });
     }
     if (result.status === "unknown_order") {
       return NextResponse.json({ error: "Unknown order" }, { status: 404 });

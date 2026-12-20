@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { deleteFiles } from "@/lib/storage";
 import { requireUser, authErrorResponse } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
+import { isUuid } from "@/lib/validation";
 
 // GET /api/video/[id]
 // Returns a single video record by its UUID, scoped to the authenticated owner.
@@ -23,8 +24,8 @@ export async function GET(req, { params }) {
   try {
     const { id } = await params;
 
-    if (!id) {
-      return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!isUuid(id)) {
+      return NextResponse.json({ error: "Invalid video id" }, { status: 400 });
     }
 
     const [video] = await db
@@ -66,8 +67,8 @@ export async function DELETE(req, { params }) {
   try {
     const { id } = await params;
 
-    if (!id) {
-      return NextResponse.json({ error: "id is required" }, { status: 400 });
+    if (!isUuid(id)) {
+      return NextResponse.json({ error: "Invalid video id" }, { status: 400 });
     }
 
     const [video] = await db

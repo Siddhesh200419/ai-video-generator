@@ -72,6 +72,7 @@ test("versioned routes delegate to the same protected handlers as legacy routes"
   const cases = {
     videos: { GET: "@/app/api/videos/route", POST: "@/app/api/generate-video-data/route" },
     "videos/[id]": { GET: "@/app/api/video/[id]/route", DELETE: "@/app/api/video/[id]/route" },
+    "videos/[id]/download": { GET: "@/app/api/video/[id]/download/route" },
     scripts: { POST: "@/app/api/generate-script/route" },
     audio: { POST: "@/app/api/generate-audio/route" },
     voices: { GET: "@/app/api/voices/route" },
