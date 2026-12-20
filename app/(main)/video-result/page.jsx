@@ -30,6 +30,7 @@ const ReelPlayer = dynamic(
 import { triggerConfetti } from "@/lib/confetti";
 import { useCreationContext } from "@/_context/CreationContext";
 import { authedFetch } from "@/lib/authedFetch";
+import { videoShareUrl } from "@/lib/shareVideo";
 
 function VideoResultContent() {
   const router = useRouter();
@@ -39,6 +40,11 @@ function VideoResultContent() {
   const [videoData, setVideoData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [shareOrigin, setShareOrigin] = useState("");
+
+  useEffect(() => {
+    setShareOrigin(window.location.origin);
+  }, []);
 
   useEffect(() => {
     if (!videoId) {
@@ -48,7 +54,7 @@ function VideoResultContent() {
 
     const fetchVideo = async () => {
       try {
-        const resp = await authedFetch(`/api/video/${videoId}`);
+        const resp = await authedFetch(`/api/v1/videos/${videoId}`);
         if (resp.ok) {
           const data = await resp.json();
           setVideoData(data);
@@ -72,16 +78,19 @@ function VideoResultContent() {
       ? videoData.title
       : videoData?.topic || "Untitled Short";
 
-  const shareUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/play-video/${videoId || ""}`
-      : `https://reelforge.app/play-video/${videoId || ""}`;
+  const shareUrl = videoShareUrl(videoId, shareOrigin);
+  const canShare = videoData?.status === "completed" && !!videoData?.downloadUrl;
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(videoData?.downloadUrl || shareUrl);
-    setLinkCopied(true);
-    toast.success("Link copied!");
-    setTimeout(() => setLinkCopied(false), 3000);
+  const handleCopyLink = async () => {
+    if (!canShare) return;
+    try {
+      await navigator.clipboard.writeText(videoShareUrl(videoId, window.location.origin));
+      setLinkCopied(true);
+      toast.success("Link copied!");
+      setTimeout(() => setLinkCopied(false), 3000);
+    } catch {
+      toast.error("Could not copy the link. Select and copy it manually.");
+    }
   };
 
   const handleDownload = () => {
@@ -228,17 +237,19 @@ function VideoResultContent() {
                 <Input
                   id="share-link"
                   readOnly
-                  value={videoData?.downloadUrl || shareUrl}
+                  value={canShare ? shareUrl : "Available when your video is ready"}
                   className="font-mono text-xs"
                 />
                 <Button
                   variant="outline"
                   className="shrink-0"
                   onClick={handleCopyLink}
+                  disabled={!canShare}
                 >
                   Copy
                 </Button>
               </div>
+              <p className="mt-2 text-xs text-muted-foreground">Anyone with this link can watch your video.</p>
             </div>
           </Card>
         </section>

@@ -12,13 +12,19 @@ import {
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import { videoShareUrl } from "@/lib/shareVideo";
 
 function VideoInfo({ videoData, onDelete, deleting }) {
   const isReady = !!videoData?.downloadUrl;
   const [copied, setCopied] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [shareOrigin, setShareOrigin] = useState("");
+  const shareUrl = videoShareUrl(videoData?.id, shareOrigin);
+  useEffect(() => {
+    setShareOrigin(window.location.origin);
+  }, []);
 
   const displayTitle =
     videoData?.title && videoData?.title !== "w" && videoData?.title !== "W"
@@ -30,12 +36,15 @@ function VideoInfo({ videoData, onDelete, deleting }) {
     window.open(videoData.downloadUrl, "_blank");
   };
 
-  const onCopyLink = () => {
-    if (videoData?.downloadUrl) {
-      navigator.clipboard.writeText(videoData.downloadUrl);
+  const onCopyLink = async () => {
+    if (!videoData?.downloadUrl || !videoData?.id) return;
+    try {
+      await navigator.clipboard.writeText(videoShareUrl(videoData.id, window.location.origin));
       setCopied(true);
       toast.success("Link copied!");
       setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Could not copy the link. Select and copy it manually.");
     }
   };
 
@@ -191,13 +200,14 @@ function VideoInfo({ videoData, onDelete, deleting }) {
               <Input
                 id="share-link"
                 readOnly
-                value={videoData.downloadUrl}
+                value={shareUrl}
                 className="font-mono text-xs"
               />
               <Button variant="outline" className="shrink-0" onClick={onCopyLink}>
                 Copy
               </Button>
             </div>
+            <p className="mt-2 text-xs text-muted-foreground">Anyone with this link can watch your video.</p>
           </div>
         )}
       </Card>
