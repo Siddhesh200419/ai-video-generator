@@ -113,7 +113,7 @@ function AppSidebar() {
         <SidebarGroup />
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border p-3">
-        <Link href="#" className="w-full">
+        <Link href="/contact" className="w-full">
           <SidebarMenuButton className="font-medium rounded-lg text-muted-foreground text-sm flex px-3 py-2.5 items-center gap-3 hover:bg-muted hover:text-foreground w-full">
             <CircleHelp className="size-5" />
             <span>Help</span>

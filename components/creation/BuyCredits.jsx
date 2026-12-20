@@ -50,10 +50,10 @@ export default function BuyCredits() {
         order_id: data.orderId,
         amount: data.amountMinor,
         currency: data.currency,
-        name: "AI Short Video Generator",
+        name: "ReelForge",
         description: `${pack.credits} credits`,
         prefill: { email: user?.email, name: user?.name },
-        theme: { color: "#7c3aed" },
+        theme: { color: "#a44430" },
         // Razorpay hands back a signed payment; confirm it server-side so the
         // credits are granted immediately (no webhook required).
         handler: async (rzpResponse) => {

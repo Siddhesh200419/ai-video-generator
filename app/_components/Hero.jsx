@@ -521,10 +521,12 @@ function Hero() {
             </div>
           </div>
           <div>
-            <h3 className="font-semibold text-sm !mb-0">Social</h3>
-            <div className="text-muted-foreground text-sm flex mt-4 gap-4">
-              <a href="#" className="hover:text-foreground">YouTube</a>
-              <a href="#" className="hover:text-foreground">Instagram</a>
+            <h3 className="font-semibold text-sm !mb-0">Legal &amp; Support</h3>
+            <div className="text-muted-foreground text-sm flex mt-4 flex-col gap-2">
+              <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+              <Link href="/terms" className="hover:text-foreground">Terms of Service</Link>
+              <Link href="/refunds" className="hover:text-foreground">Refund Policy</Link>
+              <Link href="/contact" className="hover:text-foreground">Contact</Link>
             </div>
           </div>
         </div>
