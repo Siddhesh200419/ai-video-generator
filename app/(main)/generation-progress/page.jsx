@@ -32,7 +32,7 @@ function GenerationProgressContent() {
       // Don't poll while the tab is hidden — resume on the next visible tick.
       if (document.hidden) return;
       try {
-        const resp = await authedFetch(`/api/video/${videoId}`);
+        const resp = await authedFetch(`/api/v1/videos/${videoId}`);
         if (!resp.ok) return;
         const data = await resp.json();
         setVideoData(data);

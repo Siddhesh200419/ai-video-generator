@@ -33,7 +33,7 @@ const STYLES = [
   { name: "Cartoon", image: "/cartoon.jpeg" },
 ];
 
-// Matches the voice catalogue served by /api/voices.
+// Matches the voice catalogue served by /api/v1/voices.
 const VOICES = [
   { id: "Kore", name: "Grizzled Detective", detail: "Low, gravelly noir" },
   { id: "Puck", name: "Meditation Guide", detail: "Airy & soothing" },

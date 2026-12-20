@@ -54,7 +54,7 @@ export default function ReviewStep() {
       const finalTopic =
         formData.topic?.trim() || finalTitle;
 
-      const resp = await authedFetch("/api/generate-video-data", {
+      const resp = await authedFetch("/api/v1/videos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

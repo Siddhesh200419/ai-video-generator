@@ -31,7 +31,7 @@ function PlayVideoPage() {
   const [deleting, setDeleting] = useState(false);
 
   const fetchVideo = async () => {
-    const resp = await authedFetch(`/api/video/${videoId}`);
+    const resp = await authedFetch(`/api/v1/videos/${videoId}`);
     if (resp.ok) {
       const data = await resp.json();
       setVideoData(data);
@@ -69,7 +69,7 @@ function PlayVideoPage() {
     if (!user?.id || !videoId) return;
     setDeleting(true);
     try {
-      const resp = await authedFetch(`/api/video/${videoId}`, {
+      const resp = await authedFetch(`/api/v1/videos/${videoId}`, {
         method: "DELETE",
       });
       if (!resp.ok) {

@@ -33,7 +33,7 @@ export default function VoiceStep() {
 
   const fetchVoices = async () => {
     try {
-      const response = await axios.get("/api/voices");
+      const response = await axios.get("/api/v1/voices");
       if (response.data?.voices?.length > 0) {
         setVoices(response.data.voices);
       }

@@ -17,7 +17,7 @@ function Voice({ onHandleInputChange }) {
 
   const fetchVoices = async () => {
     try {
-      const response = await axios.get("/api/voices");
+      const response = await axios.get("/api/v1/voices");
       setVoices(response.data.voices);
     } catch (error) {
       console.error("Error fetching voices:", error);

@@ -121,7 +121,7 @@ function VideoList() {
         limit: String(PAGE_SIZE),
         offset: String(offset),
       });
-      const resp = await authedFetch(`/api/videos?${params}`);
+      const resp = await authedFetch(`/api/v1/videos?${params}`);
       const data = await resp.json();
       const page = data?.videos ?? [];
 
@@ -149,7 +149,7 @@ function VideoList() {
       if (document.hidden) return;
 
       try {
-        const resp = await authedFetch(`/api/video/${videoId}`);
+        const resp = await authedFetch(`/api/v1/videos/${videoId}`);
         if (!resp.ok) return;
         const video = await resp.json();
 
@@ -205,7 +205,7 @@ function VideoList() {
     if (!user?.id) return;
     setDeletingId(videoId);
     try {
-      const resp = await authedFetch(`/api/video/${videoId}`, {
+      const resp = await authedFetch(`/api/v1/videos/${videoId}`, {
         method: "DELETE",
       });
       if (!resp.ok) {
