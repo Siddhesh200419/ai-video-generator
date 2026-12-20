@@ -19,6 +19,7 @@ import { Check, LoaderCircle, TriangleAlert } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useAuthContext } from "@/app/provider";
+import { useCreationContext } from "@/_context/CreationContext";
 import { PIPELINE_STEPS, getStepState } from "@/lib/videoProgress";
 import { authedFetch } from "@/lib/authedFetch";
 import toast from "react-hot-toast";
@@ -27,6 +28,7 @@ function PlayVideoPage() {
   const { videoId } = useParams();
   const router = useRouter();
   const { user } = useAuthContext();
+  const { setFormData } = useCreationContext();
   const [videoData, setVideoData] = useState();
   const [deleting, setDeleting] = useState(false);
 
@@ -202,6 +204,22 @@ function PlayVideoPage() {
     );
   }
 
+  const handleRetry = () => {
+    if (!videoData) return;
+    setFormData((prev) => ({
+      ...prev,
+      title: videoData?.title || "",
+      topic: videoData?.topic || "",
+      script: videoData?.script || "",
+      videoStyle: videoData?.videoStyle || "",
+      caption: videoData?.caption || null,
+      filmGrain: Boolean(videoData?.caption?.filmGrain),
+      voice: videoData?.voice || "",
+      language: videoData?.language || "english",
+    }));
+    router.push("/review-step");
+  };
+
   // Show error state
   if (isFailed) {
     return (
@@ -215,10 +233,13 @@ function PlayVideoPage() {
               <span className="font-medium">Video generation failed</span>
               <span className="text-muted-foreground text-sm">
                 {displayTitle}
+                {videoData?.creditsRefunded
+                  ? " · Your credit was automatically refunded."
+                  : ""}
               </span>
             </div>
           </div>
-          <Button variant="outline" onClick={() => window.location.reload()}>
+          <Button variant="outline" onClick={handleRetry}>
             Retry
           </Button>
         </section>

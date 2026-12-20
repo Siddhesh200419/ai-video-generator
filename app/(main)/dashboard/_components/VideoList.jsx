@@ -16,11 +16,13 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useState, useRef } from "react";
 import toast from "react-hot-toast";
 import { triggerConfetti } from "@/lib/confetti";
 import { useCreationContext } from "@/_context/CreationContext";
 import { authedFetch } from "@/lib/authedFetch";
+import { downloadVideoFile } from "@/lib/downloadVideo";
 
 // One page of videos per request — keeps the initial dashboard payload small.
 const PAGE_SIZE = 12;
@@ -58,8 +60,11 @@ function VideoList() {
   const [justCompletedId, setJustCompletedId] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [retryingId, setRetryingId] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
+  const router = useRouter();
   const { user } = useAuthContext();
-  const { resetFormData } = useCreationContext();
+  const { resetFormData, setFormData } = useCreationContext();
   const pollingIntervals = useRef(new Map());
 
   const getVideoTitle = (v) => {
@@ -199,6 +204,44 @@ function VideoList() {
 
   const handleLoadMore = () => {
     fetchVideos({ offset: nextOffset, append: true, showLoading: false });
+  };
+
+  const handleRetry = async (videoId) => {
+    if (!user?.id || retryingId) return;
+    setRetryingId(videoId);
+    try {
+      const resp = await authedFetch(`/api/v1/videos/${videoId}`);
+      if (!resp.ok) throw new Error("Could not load video settings");
+      const fullVideo = await resp.json();
+      setFormData((prev) => ({
+        ...prev,
+        title: fullVideo?.title || "",
+        topic: fullVideo?.topic || "",
+        script: fullVideo?.script || "",
+        videoStyle: fullVideo?.videoStyle || "",
+        caption: fullVideo?.caption || null,
+        filmGrain: Boolean(fullVideo?.caption?.filmGrain),
+        voice: fullVideo?.voice || "",
+        language: fullVideo?.language || "english",
+      }));
+      router.push("/review-step");
+    } catch (err) {
+      toast.error(err.message || "Failed to load video for retry");
+    } finally {
+      setRetryingId(null);
+    }
+  };
+
+  const handleDownload = async (video) => {
+    if (!video?.id || downloadingId) return;
+    setDownloadingId(video.id);
+    try {
+      await downloadVideoFile(video.id, getVideoTitle(video));
+    } catch (err) {
+      toast.error(err.message || "Failed to download video");
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   const handleDelete = async (videoId) => {
@@ -424,8 +467,14 @@ function VideoList() {
                           variant="secondary"
                           size="sm"
                           className="gap-1.5"
+                          disabled={retryingId === video.id}
+                          onClick={() => handleRetry(video.id)}
                         >
-                          <RefreshCw className="size-3.5" />
+                          {retryingId === video.id ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <RefreshCw className="size-3.5" />
+                          )}
                           Retry
                         </Button>
                       )}
@@ -519,11 +568,14 @@ function VideoList() {
                         className="size-8 shrink-0 rounded-full"
                         title="Download video"
                         aria-label={`Download ${videoTitle}`}
-                        onClick={() =>
-                          window.open(video.downloadUrl, "_blank", "noopener,noreferrer")
-                        }
+                        disabled={downloadingId === video.id}
+                        onClick={() => handleDownload(video)}
                       >
-                        <Download className="size-4" />
+                        {downloadingId === video.id ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <Download className="size-4" />
+                        )}
                       </Button>
                     )}
                   </div>

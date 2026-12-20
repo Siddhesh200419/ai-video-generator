@@ -31,6 +31,7 @@ import { triggerConfetti } from "@/lib/confetti";
 import { useCreationContext } from "@/_context/CreationContext";
 import { authedFetch } from "@/lib/authedFetch";
 import { videoShareUrl } from "@/lib/shareVideo";
+import { downloadVideoFile } from "@/lib/downloadVideo";
 
 function VideoResultContent() {
   const router = useRouter();
@@ -39,6 +40,7 @@ function VideoResultContent() {
   const { resetFormData } = useCreationContext();
   const [videoData, setVideoData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [shareOrigin, setShareOrigin] = useState("");
 
@@ -93,13 +95,21 @@ function VideoResultContent() {
     }
   };
 
-  const handleDownload = () => {
-    if (videoData?.downloadUrl) {
-      window.open(videoData.downloadUrl, "_blank");
-    } else {
-      toast("Video file is finalizing download link...");
+  const handleDownload = async () => {
+    if (!canShare || !videoId || downloading) return;
+    setDownloading(true);
+    try {
+      await downloadVideoFile(videoId, displayTitle);
+    } catch (err) {
+      toast.error(err.message || "Failed to download video");
+    } finally {
+      setDownloading(false);
     }
   };
+
+  const captionPosition = videoData?.caption?.position || "bottom";
+  const captionPositionLabel =
+    captionPosition.charAt(0).toUpperCase() + captionPosition.slice(1);
 
   return (
     <div className="bg-background text-foreground min-h-screen w-full">
@@ -162,14 +172,20 @@ function VideoResultContent() {
             <div className="flex mt-8 flex-col gap-3">
               <Button
                 className="bg-primary text-primary-foreground w-full hover:bg-primary/90"
+                disabled={!canShare || downloading}
                 onClick={handleDownload}
               >
-                <Download className="mr-2 size-4" />
-                Download MP4
+                {downloading ? (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <Download className="mr-2 size-4" />
+                )}
+                {downloading ? "Downloading..." : "Download MP4"}
               </Button>
               <Button
                 variant="outline"
                 className="w-full"
+                disabled={!canShare}
                 onClick={handleCopyLink}
               >
                 <LinkIcon className="mr-2 size-4" />
@@ -212,19 +228,19 @@ function VideoResultContent() {
               <div className="text-sm flex py-3.5 justify-between items-center">
                 <span className="text-muted-foreground">Voice</span>
                 <span className="font-medium">
-                  {videoData?.voice || "Nova · Warm"}
+                  {videoData?.voice || "—"}
                 </span>
               </div>
               <div className="text-sm flex py-3.5 justify-between items-center">
                 <span className="text-muted-foreground">Captions</span>
                 <span className="font-medium">
-                  {videoData?.caption?.name || "Bold word-by-word"} · Bottom
+                  {videoData?.caption?.name || "Default"} · {captionPositionLabel}
                 </span>
               </div>
               <div className="text-sm flex py-3.5 justify-between items-center">
                 <span className="text-muted-foreground">Theme</span>
                 <span className="font-medium">
-                  {videoData?.videoStyle || "Cinematic"} · Lo-fi
+                  {videoData?.videoStyle || "—"}
                 </span>
               </div>
             </div>

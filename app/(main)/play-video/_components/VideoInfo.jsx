@@ -15,10 +15,12 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { videoShareUrl } from "@/lib/shareVideo";
+import { downloadVideoFile } from "@/lib/downloadVideo";
 
 function VideoInfo({ videoData, onDelete, deleting }) {
   const isReady = !!videoData?.downloadUrl;
   const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [shareOrigin, setShareOrigin] = useState("");
   const shareUrl = videoShareUrl(videoData?.id, shareOrigin);
@@ -31,9 +33,16 @@ function VideoInfo({ videoData, onDelete, deleting }) {
       ? videoData.title
       : videoData?.topic || "Untitled Short";
 
-  const onDownload = () => {
-    if (!isReady) return;
-    window.open(videoData.downloadUrl, "_blank");
+  const onDownload = async () => {
+    if (!isReady || !videoData?.id || downloading) return;
+    setDownloading(true);
+    try {
+      await downloadVideoFile(videoData.id, displayTitle);
+    } catch (err) {
+      toast.error(err.message || "Failed to download video");
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const onCopyLink = async () => {
@@ -74,15 +83,15 @@ function VideoInfo({ videoData, onDelete, deleting }) {
         <div className="flex mt-8 flex-col gap-3">
           <Button
             className="bg-primary text-primary-foreground w-full hover:bg-primary/90 gap-2"
-            disabled={!isReady}
+            disabled={!isReady || downloading}
             onClick={onDownload}
           >
-            {!isReady ? (
+            {!isReady || downloading ? (
               <Loader2Icon className="animate-spin size-4" />
             ) : (
               <Download className="size-4" />
             )}
-            {isReady ? "Download MP4" : "Rendering..."}
+            {!isReady ? "Rendering..." : downloading ? "Downloading..." : "Download MP4"}
           </Button>
           {isReady && (
             <>
