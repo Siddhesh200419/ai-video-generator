@@ -99,6 +99,7 @@ Other Firebase values (project id, auth domain, app id) are already hard-coded i
 | `REMOTION_AWS_ACCESS_KEY_ID` | S3 uploads + Remotion Lambda |
 | `REMOTION_AWS_SECRET_ACCESS_KEY` | S3 uploads + Remotion Lambda |
 | `AWS_SERVE_URL` | URL of the deployed Remotion bundle (see step 4) |
+| `AWS_FUNCTION_NAME` | Deployed Remotion Lambda function name; required by the render workflow |
 | `ASSET_BUCKET` | S3 bucket for audio/images (falls back to the `AWS_SERVE_URL` hostname) |
 | `ASSET_REGION` | S3 region (defaults to `us-east-1`) |
 
@@ -221,6 +222,94 @@ The app is built for **Vercel** + managed services.
 npm run build
 npm start
 ```
+
+### Release checks before public launch
+
+- Upgrade the pinned Next.js `15.2.0` and matching tooling to a currently
+  supported patched release, then rerun tests and the production build. The
+  [Next.js security advisory](https://nextjs.org/blog/security-update-2025-12-11)
+  already identifies fixes newer than this project's version; do not treat an
+  older advisory's minimum version as the latest safe version.
+- Run `npm ci`, `npm test`, `npm run lint`, and `npm run build` in staging.
+  Existing hook-dependency warnings should be reviewed before launch.
+- Back up the database and reconcile its migration history before applying
+  changes. Confirm the credit-ledger rollout below and payment migration `0007`
+  are applied. Do not blindly run `drizzle-kit push` against production: it does
+  not install the credit ledger triggers and backfills.
+- Use separate staging and production service credentials. Configure all AI,
+  database, AWS, Inngest, Firebase, and Upstash variables above. Upstash being
+  absent currently disables rate limiting; an outage also fails open.
+- For billing, set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and
+  `RAZORPAY_WEBHOOK_SECRET`. Configure `/api/payments/webhook` and verify a test
+  payment grants credits exactly once before switching to live credentials.
+- Confirm Firebase client configuration and server token verification use the
+  same project. The client values are mostly hard-coded. Add the deployed app
+  domain to Firebase authorized domains. Review legacy email-to-account linking:
+  it currently matches email without requiring the token's `email_verified`
+  claim before attaching a Firebase UID.
+- Deploy the Remotion site **as well as** the web app. Match the deployed Lambda
+  version to the installed Remotion version and keep AWS region settings
+  consistent (`us-east-1` is currently hard-coded for rendering).
+- Register `/api/inngest` with Inngest Cloud and confirm generation and recovery
+  functions are present. Check hosting request-duration limits against the
+  longest individual AI step, including retries; durable sleeps do not extend
+  an individual HTTP invocation's limit.
+- Run one real staging video for each supported language. Check the selected
+  script against the spoken audio, image continuity, caption spelling/timing,
+  selected fonts, first/last frames, full audio duration, and MP4 playback.
+  Automated tests mock AI providers and do not establish content accuracy.
+- Resolve these known flow gaps before claiming every editor control is applied:
+  voice speed and mood are not submitted; scenes use equal durations instead of
+  narration-aligned timing; empty caption results are not rejected; final
+  duration uses the last caption rather than measured audio length. Hindi and
+  Marathi captions may use Devanagari despite Romanized input. The result page
+  also contains fixed "Bottom" and "Lo-fi" labels rather than saved values.
+- Smoke-test sign-up/login, credits, payment replay, a failed generation and its
+  refund, download, and opening a share link in a signed-out browser. Monitor
+  provider failures, job age, spend, and render errors after release.
+
+### Versioned application API
+
+New application requests use the following routes. Legacy endpoints remain
+available and delegate to the same handlers, preserving authentication, rate
+limits, credit accounting, and response formats.
+
+| Method | Preferred route | Legacy route |
+|---|---|---|
+| GET / POST | `/api/v1/videos` | `/api/videos` / `/api/generate-video-data` |
+| GET / DELETE | `/api/v1/videos/:id` | `/api/video/:id` |
+| POST | `/api/v1/scripts` | `/api/generate-script` |
+| POST | `/api/v1/audio` | `/api/generate-audio` |
+| GET | `/api/v1/voices` | `/api/voices` |
+| POST | `/api/v1/users/me` | `/api/user` |
+| GET | `/api/v1/users/me/credits` | `/api/credits` |
+| GET | `/api/v1/payments` | `/api/payments` |
+| POST | `/api/v1/payments/checkout` | `/api/payments/checkout` |
+| POST | `/api/v1/payments/verify` | `/api/payments/verify` |
+
+`/api/inngest` and `/api/payments/webhook` keep their existing integration URLs.
+Versioning improves consistency; it does not by itself establish production
+readiness. In particular, generation input validation still needs strict types,
+length limits, and allowed settings before billing.
+
+### Share links and custom domains
+
+Share controls copy `https://<current-app-domain>/share/<video-uuid>`. Attach your
+custom domain to the web deployment and open the app on that domain to produce
+branded links. No hard-coded production hostname is required.
+
+Shared pages are **unlisted, not private**: anyone with a completed video's UUID
+can watch it without logging in. They expose only title and MP4 URL, exclude
+owner/account data, and request no search indexing. Pending, failed, missing,
+and deleted records are not served. Deleting a record removes the share page,
+but an already-known public S3 MP4 can remain available until storage retention
+removes it. No-index is not access control, and this implementation has no
+per-link revocation or password protection.
+
+The video still streams from the existing S3 URL. A branded **direct MP4 URL**
+such as `https://media.example.com/...mp4` requires a separate CDN/custom media
+domain configuration; changing the share page does not conceal the storage
+address from browser network tools.
 
 ---
 
