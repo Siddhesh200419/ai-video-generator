@@ -34,7 +34,11 @@ async function harness({ credits = 1, authStatus, limited = false } = {}) {
         for (const [key, value] of Object.entries(exports)) this.setExport(key, value);
       }, { context });
     } else {
-      const file = id === "@/lib/creditPolicy" ? "lib/creditPolicy.js" : id;
+      const file = id === "@/lib/creditPolicy"
+        ? "lib/creditPolicy.js"
+        : id === "@/lib/scriptInputLimits"
+          ? "lib/scriptInputLimits.js"
+          : id;
       module = new vm.SourceTextModule(await readFile(path.join(__dirname, "..", file), "utf8"), { context });
     }
     await module.link(load);
@@ -83,6 +87,27 @@ test("rate limiting still prevents script provider calls", async () => {
   const h = await harness({ limited: true });
   assert.equal((await h.generate()).status, 429);
   assert.equal((await h.balance()).status, 429);
+  assert.equal(h.calls(), 0);
+});
+
+test("script generation accepts inputs at the configured character limits", async () => {
+  const h = await harness();
+  const response = await h.generate({
+    title: "t".repeat(255),
+    topic: "p".repeat(5000),
+  });
+  assert.equal(response.status, 200);
+  assert.equal(h.calls(), 1);
+});
+
+test("script generation rejects inputs over the configured character limits", async () => {
+  const h = await harness();
+  const titleResponse = await h.generate({ title: "t".repeat(256) });
+  const topicResponse = await h.generate({ topic: "p".repeat(5001) });
+  assert.equal(titleResponse.status, 400);
+  assert.match(titleResponse.body.error, /255 characters or fewer/);
+  assert.equal(topicResponse.status, 400);
+  assert.match(topicResponse.body.error, /5000 characters or fewer/);
   assert.equal(h.calls(), 0);
 });
 

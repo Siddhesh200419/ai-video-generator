@@ -15,6 +15,10 @@ import { authedFetch } from "@/lib/authedFetch";
 import { useAuthContext } from "@/app/provider";
 import { hasVideoCredit } from "@/lib/creditPolicy";
 import CreditNotice from "@/components/creation/CreditNotice";
+import {
+  MAX_TITLE_CHARACTERS,
+  MAX_TOPIC_CHARACTERS,
+} from "@/lib/scriptInputLimits";
 
 const STEPS = ["Content", "Style", "Theme & Voice", "Review"];
 
@@ -58,6 +62,13 @@ function CreateNewVideo() {
       toast.error("Please generate and select a script");
       return;
     }
+    if (
+      formData.title.length > MAX_TITLE_CHARACTERS ||
+      formData.topic.length > MAX_TOPIC_CHARACTERS
+    ) {
+      toast.error("Shorten the title or topic before creating the video.");
+      return;
+    }
     if (!formData?.videoStyle) {
       toast.error("Please select a visual style");
       return;
@@ -72,7 +83,7 @@ function CreateNewVideo() {
     }
     setLoading(true);
     try {
-      const resp = await authedFetch("/api/generate-video-data", {
+      const resp = await authedFetch("/api/v1/videos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -204,7 +215,12 @@ function CreateNewVideo() {
             <Button
               size="lg"
               className="w-full md:w-auto px-8 h-12 text-base shadow-none gap-2"
-              disabled={loading || !hasVideoCredit(credits)}
+              disabled={
+                loading ||
+                !hasVideoCredit(credits) ||
+                (formData?.title?.length ?? 0) > MAX_TITLE_CHARACTERS ||
+                (formData?.topic?.length ?? 0) > MAX_TOPIC_CHARACTERS
+              }
               onClick={GenerateVideo}
             >
               {loading ? (

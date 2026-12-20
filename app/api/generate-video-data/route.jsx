@@ -4,6 +4,10 @@ import { videoJobEvent } from "@/lib/videoJobs";
 import { requireUser, authErrorResponse } from "@/lib/auth";
 import { createChargedVideo } from "@/lib/credits";
 import { rateLimit } from "@/lib/ratelimit";
+import {
+  MAX_TITLE_CHARACTERS,
+  MAX_TOPIC_CHARACTERS,
+} from "@/lib/scriptInputLimits";
 
 export async function POST(req) {
   let user;
@@ -36,6 +40,20 @@ export async function POST(req) {
     //    costs the user a credit.
     if (!title || !topic || !script || !videoStyle || !voice) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+    }
+
+    if (title.length > MAX_TITLE_CHARACTERS) {
+      return NextResponse.json(
+        { error: `Video title must be ${MAX_TITLE_CHARACTERS} characters or fewer.` },
+        { status: 400 },
+      );
+    }
+
+    if (typeof topic !== "string" || topic.length > MAX_TOPIC_CHARACTERS) {
+      return NextResponse.json(
+        { error: `Topic must be ${MAX_TOPIC_CHARACTERS} characters or fewer.` },
+        { status: 400 },
+      );
     }
 
     // Debit, pending outbox row, and ledger entry are one database statement.

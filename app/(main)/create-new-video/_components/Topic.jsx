@@ -12,6 +12,10 @@ import { getAuthHeader } from "@/lib/authedFetch";
 
 import { hasVideoCredit } from "@/lib/creditPolicy";
 import CreditNotice from "@/components/creation/CreditNotice";
+import {
+  MAX_TITLE_CHARACTERS,
+  MAX_TOPIC_CHARACTERS,
+} from "@/lib/scriptInputLimits";
 
 const suggestions = [
   "Mystery",
@@ -35,6 +39,7 @@ function Topic({ onHandleInputChange }) {
   const [selectedScriptIndex, setSelectedScriptIndex] = useState(null);
   const [scripts, setScripts] = useState([]);
   const [loading, setLoading] = useState(false);
+  const scriptCardRefs = useRef([]);
 
   const { credits, refreshCredits } = useAuthContext();
   const scriptsRef = useRef(null);
@@ -78,6 +83,11 @@ function Topic({ onHandleInputChange }) {
     // Prevent duplicate submissions.
     if (loading || !hasVideoCredit(credits)) return;
 
+    if (title.length > MAX_TITLE_CHARACTERS || customTopic.length > MAX_TOPIC_CHARACTERS) {
+      toast.error("Shorten the title or topic before generating scripts.");
+      return;
+    }
+
     const finalTopic = customTopic.trim() || title.trim();
     const finalTheme = selectTopic.trim();
 
@@ -95,7 +105,7 @@ function Topic({ onHandleInputChange }) {
 
     try {
       const result = await axios.post(
-        "/api/generate-script",
+        "/api/v1/scripts",
         {
           topic: finalTopic,
           theme: finalTheme,
@@ -134,22 +144,75 @@ function Topic({ onHandleInputChange }) {
     }
   };
 
+  const handleSelectScript = (item, index) => {
+    setSelectedScriptIndex(index);
+    onHandleInputChange("script", item.content);
+  };
+
+  const handleScriptKeyDown = (event, index) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleSelectScript(scripts[index], index);
+      return;
+    }
+
+    let nextIndex;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (index + 1) % scripts.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (index - 1 + scripts.length) % scripts.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = scripts.length - 1;
+    }
+
+    if (nextIndex !== undefined) {
+      event.preventDefault();
+      handleSelectScript(scripts[nextIndex], nextIndex);
+      scriptCardRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const titleTooLong = title.length > MAX_TITLE_CHARACTERS;
+  const customTopicTooLong = customTopic.length > MAX_TOPIC_CHARACTERS;
+  const savedTopicTooLong =
+    buildTopic(selectTopic, customTopic, title).length > MAX_TOPIC_CHARACTERS;
+  const topicTooLong = customTopicTooLong || savedTopicTooLong;
+
   return (
     <div className="space-y-6">
       {/* Video Title */}
       <div className="flex flex-col gap-2">
-        <label className="font-semibold text-lg text-foreground tracking-tight">
+        <label htmlFor="legacy-video-title" className="font-semibold text-lg text-foreground tracking-tight">
           Video Title
         </label>
         <Input
+          id="legacy-video-title"
           className="mt-1 rounded-lg bg-card text-foreground text-base border border-input outline-none"
           placeholder="e.g. Secrets of the Deep Sea"
           value={title}
+          aria-invalid={titleTooLong}
+          aria-describedby={`legacy-title-count${titleTooLong ? " legacy-title-error" : ""}`}
           onChange={(event) => handleTitleChange(event.target.value)}
         />
         <span className="text-muted-foreground text-xs">
           This title will identify your video in your library and player.
         </span>
+        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+          <span
+            id="legacy-title-count"
+            className={`text-xs ${titleTooLong ? "text-destructive" : title.length >= MAX_TITLE_CHARACTERS * 0.9 ? "text-primary" : "text-muted-foreground"}`}
+            aria-live="polite"
+          >
+            {title.length}/{MAX_TITLE_CHARACTERS} characters
+          </span>
+          {titleTooLong && (
+            <span id="legacy-title-error" className="text-xs text-destructive" role="alert">
+              Video title must be {MAX_TITLE_CHARACTERS} characters or fewer.
+            </span>
+          )}
+        </div>
       </div>
 
       {/* What should this Short be about? */}
@@ -196,7 +259,7 @@ function Topic({ onHandleInputChange }) {
 
       {/* Specific Topic / Story Details */}
       <div>
-        <label className="text-sm font-semibold text-foreground">
+        <label htmlFor="legacy-custom-topic" className="text-sm font-semibold text-foreground">
           Custom Topic or Story Idea
         </label>
         <p className="text-xs text-muted-foreground mt-0.5 mb-2 !mt-0">
@@ -204,12 +267,31 @@ function Topic({ onHandleInputChange }) {
           auto-create a story for the chosen theme).
         </p>
         <Textarea
+          id="legacy-custom-topic"
           rows={3}
           value={customTopic}
           placeholder="e.g. The mysterious disappearance of Flight 19 in the Bermuda Triangle..."
+          aria-invalid={topicTooLong}
+          aria-describedby={`legacy-topic-count${topicTooLong ? " legacy-topic-error" : ""}`}
           onChange={(event) => handleCustomTopicChange(event.target.value)}
           className="resize-none rounded-lg bg-card text-foreground text-base border border-input outline-none"
         />
+        <div className="flex flex-wrap justify-between gap-x-3 gap-y-1 mt-2">
+          <span
+            id="legacy-topic-count"
+            className={`text-xs ${topicTooLong ? "text-destructive" : customTopic.length >= MAX_TOPIC_CHARACTERS * 0.9 ? "text-primary" : "text-muted-foreground"}`}
+            aria-live="polite"
+          >
+            {customTopic.length}/{MAX_TOPIC_CHARACTERS} characters
+          </span>
+          {topicTooLong && (
+            <span id="legacy-topic-error" className="text-xs text-destructive" role="alert">
+              {customTopicTooLong
+                ? `Topic must be ${MAX_TOPIC_CHARACTERS} characters or fewer.`
+                : `The selected genre makes the saved topic exceed ${MAX_TOPIC_CHARACTERS} characters.`}
+            </span>
+          )}
+        </div>
       </div>
 
       <CreditNotice />
@@ -220,7 +302,7 @@ function Topic({ onHandleInputChange }) {
           type="button"
           size="default"
           className="cursor-pointer font-semibold rounded-md bg-primary text-primary-foreground text-sm gap-2 shadow-md"
-          disabled={loading || !hasVideoCredit(credits)}
+          disabled={loading || !hasVideoCredit(credits) || titleTooLong || topicTooLong}
           onClick={GenerateScript}
         >
           {loading ? (
@@ -242,53 +324,49 @@ function Topic({ onHandleInputChange }) {
             Choose Your Voiceover Script
           </h3>
           <p className="text-xs text-muted-foreground mb-3 !mt-0">
-            Click on a script to use it for your video:
+            Select a script to use it for your video:
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            role="radiogroup"
+            aria-label="Choose a voiceover script"
+          >
             {scripts.map((item, index) => {
               const isSelected = selectedScriptIndex === index;
               return (
                 <article
                   key={index}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  className={`p-4 border rounded-xl cursor-pointer transition-all duration-200 relative ${isSelected
-                      ? "border-primary bg-primary/10 shadow-md ring-1 ring-primary"
-                      : "border-border/60 hover:border-primary/50 hover:bg-muted/40"
-                    }`}
-                  onClick={() => {
-                    setSelectedScriptIndex(index);
-                    onHandleInputChange("script", item.content);
-                    toast.success(`Script ${index + 1} selected.`);
+                  ref={(element) => {
+                    scriptCardRefs.current[index] = element;
                   }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      setSelectedScriptIndex(index);
-                      onHandleInputChange("script", item.content);
-                    }
-                  }}
+                  role="radio"
+                  aria-checked={isSelected}
+                  tabIndex={isSelected || selectedScriptIndex == null && index === 0 ? 0 : -1}
+                  className={`relative w-full cursor-pointer text-left p-4 pr-11 border rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                    isSelected
+                      ? "border-primary bg-primary/10 shadow-sm"
+                      : "border-border/60 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-muted/50 hover:shadow-sm"
+                  }`}
+                  onClick={() => handleSelectScript(item, index)}
+                  onKeyDown={(event) => handleScriptKeyDown(event, index)}
                 >
-                  <div className="flex mb-3 justify-between items-center">
+                  {isSelected && (
+                    <CheckCircle2
+                      aria-hidden="true"
+                      className="absolute right-4 top-4 size-4 text-primary"
+                    />
+                  )}
+                  <div className="flex mb-3 justify-between items-center gap-2">
                     <span className="font-semibold rounded-md bg-primary/10 text-primary text-xs px-2 py-1">
                       {index === 0 ? "Curiosity hook" : "Surprising fact"}
                     </span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-muted-foreground text-xs">
-                        {item.content.split(/\s+/).length} words
-                      </span>
-                      {isSelected && (
-                        <CheckCircle2 className="h-4 w-4 text-primary" />
-                      )}
-                    </div>
+                    <span className="text-muted-foreground text-xs">
+                      {item.content.split(/\s+/).length} words
+                    </span>
                   </div>
                   <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap mb-3">
                     {item.content}
-                  </p>
-                  <p className="text-xs text-primary font-medium">
-                    {isSelected ? "✓ Selected" : "Click to select"}
                   </p>
                 </article>
               );

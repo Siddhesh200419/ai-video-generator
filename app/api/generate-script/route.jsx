@@ -4,6 +4,10 @@ import { NextResponse } from "next/server";
 import { requireUser, authErrorResponse } from "@/lib/auth";
 import { rateLimit } from "@/lib/ratelimit";
 import { CREDITS_PER_VIDEO, hasVideoCredit } from "@/lib/creditPolicy";
+import {
+  MAX_TITLE_CHARACTERS,
+  MAX_TOPIC_CHARACTERS,
+} from "@/lib/scriptInputLimits";
 
 export async function POST(req) {
   let user;
@@ -31,11 +35,10 @@ export async function POST(req) {
   try {
     const body = await req.json();
 
-    const topic =
-      typeof body.topic === "string" ? body.topic.trim() : "";
-
-    const title =
-      typeof body.title === "string" ? body.title.trim() : "";
+    const rawTopic = typeof body.topic === "string" ? body.topic : "";
+    const rawTitle = typeof body.title === "string" ? body.title : "";
+    const topic = rawTopic.trim();
+    const title = rawTitle.trim();
 
     const theme =
       typeof body.theme === "string" ? body.theme.trim() : "";
@@ -50,6 +53,20 @@ export async function POST(req) {
           error: "Please provide a topic, title, or theme.",
         },
         { status: 400 }
+      );
+    }
+
+    if (rawTitle.length > MAX_TITLE_CHARACTERS) {
+      return NextResponse.json(
+        { error: `Video title must be ${MAX_TITLE_CHARACTERS} characters or fewer.` },
+        { status: 400 },
+      );
+    }
+
+    if (rawTopic.length > MAX_TOPIC_CHARACTERS) {
+      return NextResponse.json(
+        { error: `Topic must be ${MAX_TOPIC_CHARACTERS} characters or fewer.` },
+        { status: 400 },
       );
     }
 

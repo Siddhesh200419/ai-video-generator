@@ -1,10 +1,9 @@
 "use client";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle2,
-  Copy,
   Loader2Icon,
   Sparkles,
   TriangleAlert,
@@ -18,6 +17,10 @@ import { hasVideoCredit } from "@/lib/creditPolicy";
 import CreditNotice from "@/components/creation/CreditNotice";
 import toast from "react-hot-toast";
 import { getAuthHeader } from "@/lib/authedFetch";
+import {
+  MAX_TITLE_CHARACTERS,
+  MAX_TOPIC_CHARACTERS,
+} from "@/lib/scriptInputLimits";
 
 const genres = [
   "Mystery",
@@ -35,6 +38,7 @@ export default function ScriptStep() {
   const { formData, updateFormData } = useCreationContext();
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const scriptCardRefs = useRef([]);
   const [isTitleManual, setIsTitleManual] = useState(
     Boolean(
       formData.title &&
@@ -59,7 +63,11 @@ export default function ScriptStep() {
   };
 
   const canGenerate = Boolean(
-    formData.title?.trim() && formData.topic?.trim() && formData.theme?.trim()
+    formData.title?.trim() &&
+      formData.topic?.trim() &&
+      formData.theme?.trim() &&
+      formData.title.length <= MAX_TITLE_CHARACTERS &&
+      formData.topic.length <= MAX_TOPIC_CHARACTERS
   );
 
   const selectedLanguage = formData.language || "english";
@@ -89,7 +97,7 @@ export default function ScriptStep() {
 
     try {
       const result = await axios.post(
-        "/api/generate-script",
+        "/api/v1/scripts",
         {
           topic: finalTopic,
           title: formData.title?.trim() || finalTopic,
@@ -130,15 +138,21 @@ export default function ScriptStep() {
   const handleSelectScript = (content, index) => {
     updateFormData("script", content);
     updateFormData("selectedScriptIndex", index);
-    toast.success(`Option ${index + 1} selected`);
-  };
-
-  const handleCopyScript = (content) => {
-    navigator.clipboard.writeText(content);
-    toast.success("Script copied to clipboard!");
   };
 
   const handleContinue = () => {
+    const resolvedTitle =
+      formData.title?.trim() && formData.title.trim() !== "w" && formData.title.trim() !== "W"
+        ? formData.title.trim()
+        : formData.topic?.trim() || "Untitled Short";
+
+    if (
+      resolvedTitle.length > MAX_TITLE_CHARACTERS ||
+      formData.topic?.length > MAX_TOPIC_CHARACTERS
+    ) {
+      toast.error("Shorten the title or topic before continuing.");
+      return;
+    }
     if (!formData.script) {
       toast.error("Please select or enter a script before continuing");
       return;
@@ -149,6 +163,36 @@ export default function ScriptStep() {
     router.push("/voice-step");
   };
 
+  const handleScriptKeyDown = (event, index) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleSelectScript(formData.scripts[index].content, index);
+      return;
+    }
+
+    let nextIndex;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      nextIndex = (index + 1) % formData.scripts.length;
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      nextIndex = (index - 1 + formData.scripts.length) % formData.scripts.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = formData.scripts.length - 1;
+    }
+
+    if (nextIndex !== undefined) {
+      event.preventDefault();
+      handleSelectScript(formData.scripts[nextIndex].content, nextIndex);
+      scriptCardRefs.current[nextIndex]?.focus();
+    }
+  };
+
+  const titleLength = formData.title?.length ?? 0;
+  const topicLength = formData.topic?.length ?? 0;
+  const titleTooLong = titleLength > MAX_TITLE_CHARACTERS;
+  const topicTooLong = topicLength > MAX_TOPIC_CHARACTERS;
+
   return (
     <div className="bg-background text-foreground flex flex-col">
       <StepNav currentStep={1} />
@@ -158,21 +202,38 @@ export default function ScriptStep() {
           <div className="flex flex-col flex-1 gap-6">
             {/* Video Title */}
             <div className="flex flex-col gap-2">
-              <label className="font-semibold text-lg text-foreground tracking-tight">
+              <label htmlFor="script-video-title" className="font-semibold text-lg text-foreground tracking-tight">
                 Video Title
               </label>
               <input
+                id="script-video-title"
                 type="text"
                 value={
                   formData.title || ""
                 }
                 onChange={handleTitleChange}
+                aria-invalid={titleTooLong}
+                aria-describedby={`script-title-count${titleTooLong ? " script-title-error" : ""}`}
                 placeholder="e.g. Why Songs Get Stuck in Your Head"
                 className="rounded-xl bg-background/50 text-foreground text-base border border-input outline-none px-4 py-2.5 focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span className="text-muted-foreground text-xs">
                 This title will identify your video in your library and player.
               </span>
+              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                <span
+                  id="script-title-count"
+                  className={`text-xs ${titleTooLong ? "text-destructive" : titleLength >= MAX_TITLE_CHARACTERS * 0.9 ? "text-primary" : "text-muted-foreground"}`}
+                  aria-live="polite"
+                >
+                  {titleLength}/{MAX_TITLE_CHARACTERS} characters
+                </span>
+                {titleTooLong && (
+                  <span id="script-title-error" className="text-xs text-destructive" role="alert">
+                    Video title must be {MAX_TITLE_CHARACTERS} characters or fewer.
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Input prompt */}
@@ -180,15 +241,35 @@ export default function ScriptStep() {
               <h1 className="font-semibold text-2xl tracking-tight !mb-0">
                 What should this Short be about?
               </h1>
+              <label htmlFor="script-topic" className="sr-only">
+                Topic
+              </label>
               <textarea
+                id="script-topic"
                 value={formData.topic || ""}
                 onChange={handleTopicChange}
+                aria-invalid={topicTooLong}
+                aria-describedby={`script-topic-count${topicTooLong ? " script-topic-error" : ""}`}
                 placeholder="e.g. Why do some songs get stuck in your head?"
                 className="resize-none rounded-xl bg-background/50 text-foreground text-base border border-input outline-none p-4 min-h-28 focus-visible:ring-2 focus-visible:ring-ring"
               />
               <span className="text-muted-foreground text-sm">
                 Be specific or stay broad — we’ll find the angle.
               </span>
+              <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                <span
+                  id="script-topic-count"
+                  className={`text-xs ${topicTooLong ? "text-destructive" : topicLength >= MAX_TOPIC_CHARACTERS * 0.9 ? "text-primary" : "text-muted-foreground"}`}
+                  aria-live="polite"
+                >
+                  {topicLength}/{MAX_TOPIC_CHARACTERS} characters
+                </span>
+                {topicTooLong && (
+                  <span id="script-topic-error" className="text-xs text-destructive" role="alert">
+                    Topic must be {MAX_TOPIC_CHARACTERS} characters or fewer.
+                  </span>
+                )}
+              </div>
             </div>
 
             {/* Genre tags */}
@@ -274,7 +355,11 @@ export default function ScriptStep() {
 
             {/* Generated Scripts Display */}
             {formData.scripts?.length > 0 && (
-              <div className="grid gap-4 grid-cols-1 md:grid-cols-2 mt-2">
+              <div
+                className="grid gap-4 grid-cols-1 md:grid-cols-2 mt-2"
+                role="radiogroup"
+                aria-label="Choose a voiceover script"
+              >
                 {formData.scripts.map((item, index) => {
                   const isSelected = formData.selectedScriptIndex === index;
                   const wordCount = item.content.split(/\s+/).filter(Boolean).length;
@@ -283,12 +368,27 @@ export default function ScriptStep() {
                   return (
                     <article
                       key={index}
-                      className={`p-4 rounded-xl border transition-colors ${isSelected
-                          ? "border-primary bg-accent"
-                          : "border-border bg-background/40 hover:bg-muted"
-                        }`}
+                      ref={(element) => {
+                        scriptCardRefs.current[index] = element;
+                      }}
+                      role="radio"
+                      aria-checked={isSelected}
+                      tabIndex={isSelected || formData.selectedScriptIndex == null && index === 0 ? 0 : -1}
+                      onClick={() => handleSelectScript(item.content, index)}
+                      onKeyDown={(event) => handleScriptKeyDown(event, index)}
+                      className={`relative w-full cursor-pointer text-left p-4 pr-11 rounded-xl border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                        isSelected
+                          ? "border-primary bg-primary/10 shadow-sm"
+                          : "border-border bg-background/40 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-muted/70 hover:shadow-sm"
+                      }`}
                     >
-                      <div className="flex mb-3 justify-between items-center">
+                      {isSelected && (
+                        <CheckCircle2
+                          aria-hidden="true"
+                          className="absolute right-4 top-4 size-4 text-primary"
+                        />
+                      )}
+                      <div className="flex mb-3 justify-between items-center gap-2">
                         <span className="font-semibold rounded-md bg-primary/10 text-primary text-xs px-2 py-1">
                           {index === 0 ? "Curiosity hook" : "Surprising fact"}
                         </span>
@@ -299,26 +399,6 @@ export default function ScriptStep() {
                       <p className="text-sm leading-6 mb-5 text-foreground/90 whitespace-pre-wrap">
                         {item.content}
                       </p>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleSelectScript(item.content, index)}
-                          className={`font-semibold rounded-md text-xs px-3 py-2 transition-all ${isSelected
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-secondary text-secondary-foreground hover:bg-primary hover:text-primary-foreground"
-                            }`}
-                        >
-                          {isSelected ? "Selected ✓" : "Select"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyScript(item.content)}
-                          className="font-medium rounded-md text-xs border border-border px-3 py-2 hover:bg-accent inline-flex items-center gap-1"
-                        >
-                          <Copy className="size-3" />
-                          Copy
-                        </button>
-                      </div>
                     </article>
                   );
                 })}
