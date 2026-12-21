@@ -1,9 +1,11 @@
 "use client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthContext } from "@/app/provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useRouter } from "next/navigation";
 import {
   Play,
   Download,
@@ -16,18 +18,15 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import toast from "react-hot-toast";
 import { triggerConfetti } from "@/lib/confetti";
 import { useCreationContext } from "@/_context/CreationContext";
 import { authedFetch } from "@/lib/authedFetch";
 import { downloadVideoFile } from "@/lib/downloadVideo";
 
-// One page of videos per request — keeps the initial dashboard payload small.
 const PAGE_SIZE = 12;
 
-// Native date formatting replaces the moment.js dependency (~290KB).
 const DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
@@ -40,8 +39,6 @@ const formatDate = (value) => {
   return Number.isNaN(date.getTime()) ? "—" : DATE_FORMATTER.format(date);
 };
 
-// Mirrors the server-side status filter so an in-place update can drop a video
-// out of the current tab without a round trip.
 const matchesFilter = (status, filter) => {
   if (filter === "all") return true;
   if (filter === "ready") return status === "completed";
@@ -50,7 +47,19 @@ const matchesFilter = (status, filter) => {
   return true;
 };
 
+async function fetchVideosPage(userId, filter, offset, limit) {
+  const params = new URLSearchParams({
+    status: filter,
+    limit: String(limit),
+    offset: String(offset),
+  });
+  const resp = await authedFetch(`/api/v1/videos?${params}`);
+  if (!resp.ok) throw new Error("Failed to fetch videos");
+  return resp.json();
+}
+
 function VideoList() {
+  const queryClient = useQueryClient();
   const [videoList, setVideoList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -73,137 +82,132 @@ function VideoList() {
     return v?.topic?.trim() || "Untitled Short";
   };
 
-  useEffect(() => {
-    if (user?.id) fetchVideos({ offset: 0, append: false, showLoading: true });
-  }, [user, filter]);
+  const listQuery = useQuery({
+    queryKey: ["videos", user?.id, filter],
+    queryFn: async () => {
+      if (!user?.id) return { videos: [], hasMore: false, nextOffset: 0 };
+      return fetchVideosPage(user.id, filter, 0, PAGE_SIZE);
+    },
+    enabled: Boolean(user?.id),
+    staleTime: 0,
+    ssr: false,
+  });
 
-  // Clean up all polling intervals on unmount
   useEffect(() => {
+    const intervals = pollingIntervals.current;
     return () => {
-      pollingIntervals.current.forEach((intervalId) => clearInterval(intervalId));
-      pollingIntervals.current.clear();
+      intervals.forEach((intervalId) => clearInterval(intervalId));
+      intervals.clear();
     };
   }, []);
 
-  // When the user comes back to the tab, refresh immediately instead of waiting
-  // for the next polling tick — every poll is skipped while the tab is hidden.
+  const offsetAfterPage = (page) => (page ? page.length : 0);
+
+  const startPollingVideo = useCallback(
+    (videoId) => {
+      if (pollingIntervals.current.has(videoId)) return;
+
+      const intervalId = setInterval(async () => {
+        if (document.hidden) return;
+
+        try {
+          const resp = await authedFetch(`/api/v1/videos/${videoId}`);
+          if (!resp.ok) return;
+          const video = await resp.json();
+
+          if (video?.status === "completed" || video?.status === "failed") {
+            clearInterval(intervalId);
+            pollingIntervals.current.delete(videoId);
+
+            queryClient.setQueryData(
+              ["videos", user?.id, filter],
+              (old) => {
+                if (!old) return old;
+                return {
+                  ...old,
+                  videos: old.videos.map((v) =>
+                    v.id === videoId ? { ...v, ...video } : v
+                  ),
+                };
+              }
+            );
+
+            setVideoList((prev) =>
+              prev
+                .map((v) =>
+                  v.id === videoId
+                    ? {
+                        ...v,
+                        status: video.status,
+                        currentStep: video.currentStep,
+                        progress:
+                          video.status === "completed" ? 100 : v.progress,
+                        downloadUrl: video.downloadUrl ?? v.downloadUrl,
+                        thumbnailUrl:
+                          video.images?.[0] ?? v.thumbnailUrl,
+                        language: video.language ?? v.language,
+                      }
+                    : v
+                )
+                .filter((v) => matchesFilter(v.status, filter))
+            );
+
+            if (video?.status === "completed") {
+              triggerConfetti();
+              resetFormData();
+              const title = getVideoTitle(video);
+              toast.success(`🎉 "${title}" is ready!`, { duration: 5000 });
+              setJustCompletedId(videoId);
+              setTimeout(() => setJustCompletedId(null), 8000);
+            } else if (video?.status === "failed") {
+              toast.error("Video rendering failed");
+            }
+          }
+        } catch (err) {
+          console.error("Polling error for video", videoId, err);
+        }
+      }, 4000);
+
+      pollingIntervals.current.set(videoId, intervalId);
+    },
+    [user?.id, filter, queryClient, resetFormData]
+  );
+
   useEffect(() => {
-    const onVisibilityChange = () => {
-      if (!document.hidden && user?.id) {
-        fetchVideos({ offset: 0, append: false, showLoading: false });
-      }
-    };
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () =>
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-  }, [user, filter]);
+    if (!listQuery.data) return;
+    const data = listQuery.data;
+    const page = data?.videos ?? [];
+    setVideoList(page);
+    setHasMore(Boolean(data?.hasMore));
+    setNextOffset(data?.nextOffset ?? offsetAfterPage(page));
+    page
+      .filter((v) => v.status === "pending" || v.status === "generating")
+      .forEach((v) => startPollingVideo(v.id));
+  }, [listQuery.data, startPollingVideo]);
 
-  // Check URL query parameters or session storage for celebration triggers
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("completed") === "true" || params.get("celebrate") === "true") {
-        triggerConfetti();
-        toast.success("🎉 Video generation completed!", { duration: 5000 });
-        const newUrl = window.location.pathname;
-        window.history.replaceState({}, "", newUrl);
-      }
-    }
-  }, []);
-
-  const fetchVideos = async ({
-    offset = 0,
-    append = false,
-    showLoading = true,
-  } = {}) => {
-    if (!user?.id) return;
-    if (append) setLoadingMore(true);
-    else if (showLoading) setLoading(true);
-
+  const handleLoadMore = async () => {
+    if (!user?.id || loadingMore) return;
+    setLoadingMore(true);
     try {
       const params = new URLSearchParams({
         status: filter,
         limit: String(PAGE_SIZE),
-        offset: String(offset),
+        offset: String(nextOffset),
       });
       const resp = await authedFetch(`/api/v1/videos?${params}`);
       const data = await resp.json();
       const page = data?.videos ?? [];
-
-      setVideoList((prev) => (append ? [...prev, ...page] : page));
+      setVideoList((prev) => [...prev, ...page]);
       setHasMore(Boolean(data?.hasMore));
-      setNextOffset(data?.nextOffset ?? offset + page.length);
-
-      // Poll any pending or generating videos on this page.
+      setNextOffset(data?.nextOffset ?? nextOffset + page.length);
       page
         .filter((v) => v.status === "pending" || v.status === "generating")
         .forEach((v) => startPollingVideo(v.id));
     } catch (err) {
-      console.error("Error fetching video list:", err);
+      console.error("Error loading more videos:", err);
     } finally {
-      if (append) setLoadingMore(false);
-      else if (showLoading) setLoading(false);
+      setLoadingMore(false);
     }
-  };
-
-  const startPollingVideo = (videoId) => {
-    if (pollingIntervals.current.has(videoId)) return;
-
-    const intervalId = setInterval(async () => {
-      // Skip the network round trip entirely while the tab is in the background.
-      if (document.hidden) return;
-
-      try {
-        const resp = await authedFetch(`/api/v1/videos/${videoId}`);
-        if (!resp.ok) return;
-        const video = await resp.json();
-
-        if (video?.status === "completed" || video?.status === "failed") {
-          clearInterval(intervalId);
-          pollingIntervals.current.delete(videoId);
-
-          if (video?.status === "completed") {
-            // 🎉 Trigger celebratory confetti animation!
-            triggerConfetti();
-            resetFormData();
-            const title = getVideoTitle(video);
-            toast.success(`🎉 "${title}" is ready!`, { duration: 5000 });
-            setJustCompletedId(videoId);
-            setTimeout(() => setJustCompletedId(null), 8000);
-          } else if (video?.status === "failed") {
-            toast.error("Video rendering failed");
-          }
-
-          // Update the card in place — no full refetch, so the list never
-          // flickers or collapses back to the first page.
-          setVideoList((prev) =>
-            prev
-              .map((v) =>
-                v.id === videoId
-                  ? {
-                      ...v,
-                      status: video.status,
-                      currentStep: video.currentStep,
-                      progress: video.status === "completed" ? 100 : v.progress,
-                      downloadUrl: video.downloadUrl ?? v.downloadUrl,
-                      thumbnailUrl: video.images?.[0] ?? v.thumbnailUrl,
-                      language: video.language ?? v.language,
-                    }
-                  : v
-              )
-              .filter((v) => matchesFilter(v.status, filter))
-          );
-        }
-      } catch (err) {
-        console.error("Polling error for video", videoId, err);
-      }
-    }, 4000);
-
-    pollingIntervals.current.set(videoId, intervalId);
-  };
-
-  const handleLoadMore = () => {
-    fetchVideos({ offset: nextOffset, append: true, showLoading: false });
   };
 
   const handleRetry = async (videoId) => {
@@ -256,12 +260,22 @@ function VideoList() {
         throw new Error(data?.error || "Failed to delete video");
       }
 
-      // Stop polling this video, if a job was still running.
       const intervalId = pollingIntervals.current.get(videoId);
       if (intervalId) {
         clearInterval(intervalId);
         pollingIntervals.current.delete(videoId);
       }
+
+      queryClient.setQueryData(
+        ["videos", user?.id, filter],
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            videos: old.videos.filter((v) => v.id !== videoId),
+          };
+        }
+      );
 
       setVideoList((prev) => prev.filter((v) => v.id !== videoId));
       toast.success("Video deleted");
@@ -340,7 +354,9 @@ function VideoList() {
     </Tabs>
   );
 
-  if (loading) {
+  const isLoading = loading || (listQuery.isLoading && videoList.length === 0);
+
+  if (isLoading) {
     return (
       <div>
         <div className="mb-6">{filterTabs}</div>
@@ -361,7 +377,6 @@ function VideoList() {
 
   return (
     <div>
-      {/* Tabs */}
       <div className="mb-6">{filterTabs}</div>
 
       {videoList?.length === 0 ? (
@@ -392,11 +407,9 @@ function VideoList() {
                     isJustCompleted ? "ring-2 ring-primary ring-offset-4 ring-offset-background" : ""
                   }`}
                 >
-                  {/* Thumbnail Area */}
                   <div
                     className={`${getBgColor(index)} relative aspect-[2/3] w-full overflow-hidden rounded-xl`}
                   >
-                    {/* Language Badge */}
                     <div className="pointer-events-none absolute left-2 top-2 z-10">
                       {getLanguageBadge(video?.language)}
                     </div>
@@ -409,14 +422,10 @@ function VideoList() {
                           alt={videoTitle}
                           fill
                           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1536px) 25vw, 16vw"
-                          // Thumbnails live on S3. Loading them straight from the
-                          // bucket (unoptimized) avoids Next's image-optimizer
-                          // proxy, which can time out on slow/large remote files.
                           unoptimized
                           loading="lazy"
                           referrerPolicy="no-referrer"
                           onError={(e) => {
-                            // If S3 is unreachable, fall back to the text placeholder.
                             const el = e.currentTarget;
                             el.style.display = "none";
                             const parent = el.parentElement;
@@ -446,12 +455,10 @@ function VideoList() {
                       </div>
                     )}
 
-                    {/* Overlay gradient */}
                     {video?.thumbnailUrl && (
                       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
                     )}
 
-                    {/* Keep card actions visible on touch screens and reveal them on hover. */}
                     <div className="absolute inset-0 z-10 flex items-center justify-center bg-transparent opacity-100 transition-opacity md:bg-black/20 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                       {video.status === "completed" && (
                         <Link
@@ -495,7 +502,6 @@ function VideoList() {
                       )}
                     </div>
 
-                    {/* Delete control (top-right, revealed on hover or focus) */}
                     <div className="absolute right-2 top-2 z-20 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                       {confirmDeleteId === video.id ? (
                         <div className="flex items-center gap-1 rounded-lg bg-card/95 p-1 shadow-sm">
@@ -541,10 +547,8 @@ function VideoList() {
                         </Button>
                       )}
                     </div>
-
                   </div>
 
-                  {/* Video Info */}
                   <div className="flex min-w-0 items-start gap-2.5 pt-3">
                     <Link
                       href={video?.id ? `/play-video/${video.id}` : "#"}

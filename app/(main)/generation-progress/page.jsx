@@ -1,4 +1,5 @@
 "use client";
+import { useQuery } from "@tanstack/react-query";
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -13,56 +14,53 @@ import { authedFetch } from "@/lib/authedFetch";
 
 import { useAuthContext } from "@/app/provider";
 
+async function fetchVideo(videoId) {
+  const resp = await authedFetch(`/api/v1/videos/${videoId}`);
+  if (!resp.ok) return null;
+  return resp.json();
+}
+
 function GenerationProgressContent() {
   const router = useRouter();
   const { refreshCredits } = useAuthContext();
   const searchParams = useSearchParams();
   const videoId = searchParams.get("videoId");
   const { resetFormData } = useCreationContext();
-  const [videoData, setVideoData] = useState(null);
   const [hasError, setHasError] = useState(false);
   const finishedRef = useRef(false);
 
-  // Mirror the real Inngest pipeline by polling the record it updates.
+  const videoQuery = useQuery({
+    queryKey: ["video", videoId],
+    queryFn: () => fetchVideo(videoId),
+    enabled: Boolean(videoId),
+    refetchInterval: 2500,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+    staleTime: 0,
+    retry: 1,
+  });
+
+  const videoData = videoQuery.data;
+
   useEffect(() => {
-    if (!videoId) return;
-    let interval;
+    if (!videoData) return;
+    if (finishedRef.current) return;
 
-    const checkStatus = async () => {
-      // Don't poll while the tab is hidden — resume on the next visible tick.
-      if (document.hidden) return;
-      try {
-        const resp = await authedFetch(`/api/v1/videos/${videoId}`);
-        if (!resp.ok) return;
-        const data = await resp.json();
-        setVideoData(data);
+    if (videoData.status === "completed") {
+      finishedRef.current = true;
+      void refreshCredits();
+      triggerConfetti();
+      resetFormData();
+      setTimeout(() => {
+        router.push(`/video-result?videoId=${videoId}`);
+      }, 1200);
+    } else if (videoData.status === "failed") {
+      finishedRef.current = true;
+      void refreshCredits();
+      setHasError(true);
+    }
+  }, [videoData, refreshCredits, router, videoId, resetFormData]);
 
-        if (data.status === "completed") {
-          if (finishedRef.current) return;
-          finishedRef.current = true;
-          clearInterval(interval);
-          void refreshCredits();
-          triggerConfetti();
-          resetFormData();
-          setTimeout(() => {
-            router.push(`/video-result?videoId=${videoId}`);
-          }, 1200);
-        } else if (data.status === "failed") {
-          void refreshCredits();
-          setHasError(true);
-          clearInterval(interval);
-        }
-      } catch (err) {
-        console.error("Polling error:", err);
-      }
-    };
-
-    checkStatus();
-    interval = setInterval(checkStatus, 2500);
-    return () => clearInterval(interval);
-  }, [videoId, router, refreshCredits]);
-
-  // Real progress reported by the pipeline (0-100).
   const percent = videoData?.progress ?? 0;
   const stepState = {
     currentStep: videoData?.currentStep,
@@ -156,7 +154,6 @@ function GenerationProgressContent() {
               </div>
             </div>
 
-            {/* Right 9:16 visual container */}
             <div className="flex flex-col items-center gap-6">
               <div className="w-72 sm:w-96">
                 <LivePreview data={videoData} loading={!videoData} />
@@ -180,7 +177,6 @@ function GenerationProgressContent() {
             </div>
           </section>
 
-          {/* Stalled error display */}
           {hasError && (
             <section className="shadow-xs rounded-xl bg-card border border-destructive/30 flex px-6 py-5 justify-between items-center flex-wrap gap-4">
               <div className="flex items-center gap-4">

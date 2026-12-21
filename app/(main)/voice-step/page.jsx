@@ -1,4 +1,5 @@
 "use client";
+import { useQuery } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Pause, Play } from "lucide-react";
@@ -6,7 +7,6 @@ import { Slider } from "@/components/ui/slider";
 import { StepNav } from "@/components/creation/StepNav";
 import LivePreview from "@/components/creation/LivePreview";
 import { useCreationContext } from "@/_context/CreationContext";
-import axios from "axios";
 import toast from "react-hot-toast";
 
 const voiceFilters = ["All", "Warm", "Deep", "Calm", "Energetic", "Dramatic"];
@@ -18,31 +18,29 @@ const defaultVoices = [
   { id: "Charon", name: "Hype Announcer", description: "Energetic", category: "Energetic" },
 ];
 
+async function fetchVoices() {
+  const response = await fetch("/api/v1/voices");
+  if (!response.ok) throw new Error("Failed to fetch voices");
+  return response.json();
+}
+
 export default function VoiceStep() {
   const router = useRouter();
   const { formData, updateFormData } = useCreationContext();
-  const [voices, setVoices] = useState(defaultVoices);
   const [activeFilter, setActiveFilter] = useState("All");
   const [previewingVoice, setPreviewingVoice] = useState(null);
   const [audio, setAudio] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchVoices();
-  }, []);
+  const voicesQuery = useQuery({
+    queryKey: ["voices"],
+    queryFn: fetchVoices,
+    staleTime: 24 * 60 * 60 * 1000,
+  });
 
-  const fetchVoices = async () => {
-    try {
-      const response = await axios.get("/api/v1/voices");
-      if (response.data?.voices?.length > 0) {
-        setVoices(response.data.voices);
-      }
-    } catch (error) {
-      console.error("Error fetching voices:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const voices = voicesQuery.data?.voices?.length > 0
+    ? voicesQuery.data.voices
+    : defaultVoices;
+  const loading = voicesQuery.isLoading;
 
   const handlePreview = (e, voice) => {
     e.stopPropagation();
@@ -213,7 +211,6 @@ export default function VoiceStep() {
             </div> */}
           </div>
 
-          {/* Navigation Bar */}
           <div className="flex mt-8 justify-between items-center pt-4 border-t border-border">
             <button
               type="button"
@@ -238,4 +235,3 @@ export default function VoiceStep() {
     </div>
   );
 }
-
