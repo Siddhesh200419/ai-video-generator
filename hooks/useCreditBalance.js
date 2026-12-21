@@ -1,53 +1,41 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { auth } from "@/config/firebaseConfig";
 import { authedFetch } from "@/lib/authedFetch";
 
+async function fetchCredits(userId) {
+  const identity = auth.currentUser;
+  if (!userId || !identity) return null;
+  const response = await authedFetch("/api/v1/users/me/credits", {
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("Balance unavailable");
+  const data = await response.json();
+  if (!Number.isInteger(data.credits)) throw new Error("Invalid balance");
+  return data.credits;
+}
+
 export function useCreditBalance(userId) {
-  const [state, setState] = useState({ owner: null, credits: null, error: false });
-  const requestVersion = useRef(0);
+  const query = useQuery({
+    queryKey: ["credits", userId],
+    queryFn: () => fetchCredits(userId),
+    enabled: Boolean(userId && auth.currentUser),
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+    staleTime: 0,
+    retry: 1,
+    ssr: false,
+  });
 
-  const refreshCredits = useCallback(async () => {
-    const version = ++requestVersion.current;
-    const identity = auth.currentUser;
-    if (!userId || !identity) return;
-    try {
-      const response = await authedFetch("/api/v1/users/me/credits", { cache: "no-store" });
-      if (!response.ok) throw new Error("Balance unavailable");
-      const data = await response.json();
-      if (!Number.isInteger(data.credits)) throw new Error("Invalid balance");
-      if (version === requestVersion.current && auth.currentUser === identity) {
-        setState({ owner: userId, credits: data.credits, error: false });
-      }
-    } catch {
-      if (version === requestVersion.current && auth.currentUser === identity) {
-        // An unknown balance must not enable generation or appear as zero.
-        setState({ owner: userId, credits: null, error: true });
-      }
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    refreshCredits();
-    const refreshVisible = () => {
-      if (!document.hidden) refreshCredits();
-    };
-    window.addEventListener("focus", refreshVisible);
-    document.addEventListener("visibilitychange", refreshVisible);
-    // Picks up refunds and changes from other tabs while this tab stays open.
-    const timer = setInterval(refreshVisible, 30000);
-    return () => {
-      ++requestVersion.current;
-      clearInterval(timer);
-      window.removeEventListener("focus", refreshVisible);
-      document.removeEventListener("visibilitychange", refreshVisible);
-    };
-  }, [refreshCredits]);
+  const credits =
+    query.data !== undefined && query.data !== null ? query.data : null;
+  const creditsError = query.isError && !query.isFetching;
 
   return {
-    credits: state.owner === userId ? state.credits : null,
-    creditsError: state.owner === userId && state.error,
-    refreshCredits,
+    credits,
+    creditsError,
+    refreshCredits: query.refetch,
   };
 }
